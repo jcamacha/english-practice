@@ -21,8 +21,12 @@
   const estadoZoom = document.getElementById('estado-zoom');
   const tabs = Array.from(document.querySelectorAll('.criterio'));
 
-  const ESCALA_MAX = 1.20;
+  const ESCALA_RESERVA = 1.08;
+  const SOMA_GAP = 5;
   const ZOOM_MIN = 0.7;
+  // Excepción solo en modo ficha: si reducir el pan no basta para que los 72 nodos
+  // quepan a ZOOM_MIN en el espacio libre junto al panel, se permite bajar hasta 0.55.
+  const ZOOM_MIN_FICHA = 0.55;
   const ZOOM_MAX = 2.6;
   const MAX_ARISTAS_NODO = 4;
   const MAX_ARISTAS_TOTAL = 140;
@@ -172,12 +176,20 @@
     fitRight: 0,
     fitTop: 0,
     fitBottom: 0,
+    nodosLeft: 0,
+    nodosRight: 0,
+    nodosTop: 0,
+    nodosBottom: 0,
+    posNodos: new Map(),
     W: 0,
     H: 0,
     esLista: false,
+    enModoFicha: false,
+    previaFicha: null,
     arrastrando: false,
     ignorarClickHasta: 0,
     timerAnuncioZoom: null,
+    timerAnimVista: null,
     timerAvisoArista: null,
     aristaSeleccionada: null
   };
@@ -202,22 +214,35 @@
   /* ---------- medida y colocación ---------- */
 
   const lienzo = document.createElement('canvas').getContext('2d');
-  const TAM = { 1: 12.5, 2: 14, 3: 15.5 };
+  const TAM = { 1: 11.5, 2: 12, 3: 12.5 };
 
   function medirTexto(texto, fs, peso) {
     lienzo.font = `${peso || 600} ${fs}px Manrope, "Segoe UI", system-ui, sans-serif`;
     return lienzo.measureText(texto).width;
   }
 
+  function diametroSoma(peso, z) {
+    const base = peso === 1 ? 16 : peso === 3 ? 21 : 18;
+    const span = peso === 1 ? 6 : peso === 3 ? 9 : 8;
+    return Math.round(base + span * z);
+  }
+
   function tamanoMaximoNodo(v, fs) {
-    const peso = v.peso === 3 ? 700 : 600;
-    const w0 = Math.ceil(medirTexto(v.pv, fs, peso) * 1.04 + 26);
-    const h0 = Math.ceil(fs * 1.25 + 14);
+    const peso = v.peso === 3 ? 700 : v.peso === 1 ? 500 : 600;
+    const z = profundidadDe(v.id);
+    const somaDia = diametroSoma(v.peso, z);
+    const etiquetaW = Math.ceil(medirTexto(v.pv, fs, peso) * 1.08 + v.pv.length * fs * 0.01 + 8);
+    const etiquetaH = fs >= 12.5 ? 16 : 15;
+    const w0 = Math.max(somaDia, etiquetaW);
+    const h0 = somaDia + SOMA_GAP + etiquetaH;
     return {
       w0,
       h0,
-      w: Math.ceil(w0 * ESCALA_MAX),
-      h: Math.ceil(h0 * ESCALA_MAX)
+      somaDia,
+      etiquetaH,
+      z,
+      w: Math.ceil(w0 * ESCALA_RESERVA),
+      h: Math.ceil(h0 * ESCALA_RESERVA)
     };
   }
 
@@ -258,7 +283,8 @@
   }
 
   function intentarColocar(v, fs, gi, semilla, centros, ocupados, W, H, estricto, margen) {
-    const { w0, h0, w, h } = tamanoMaximoNodo(v, fs);
+    const dim = tamanoMaximoNodo(v, fs);
+    const { w, h } = dim;
     const [cx0, cy0] = centros[gi];
     for (let i = 0; i < 3600; i++) {
       const t = i + semilla * 17 + gi * 5;
@@ -266,19 +292,19 @@
       const rad = 7 * Math.sqrt(t);
       const x = cx0 + Math.cos(ang) * rad * 1.35 + Math.sin(t * 12.9898) * 4;
       const y = cy0 + Math.sin(ang) * rad + Math.cos(t * 78.233) * 3;
-      if (x - w / 2 < 14 || x + w / 2 > W - 14 || y - h / 2 < 30 || y + h / 2 > H - 14) continue;
+      if (x - w / 2 < 14 || x + w / 2 > W - 14 || y - h / 2 < 44 || y + h / 2 > H - 14) continue;
       let choca = false;
       for (const o of ocupados) {
         if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
       }
       if (choca) continue;
       if (estricto && !esDelGrupo(x, y, gi, centros, margen)) continue;
-      return { x, y, w, h, w0, h0 };
+      return { x, y, ...dim };
     }
     if (!estricto) {
       let mejor = null;
       let mejorD = Infinity;
-      for (let y = Math.ceil(30 + h / 2); y <= H - 14 - h / 2; y += 10) {
+      for (let y = Math.ceil(44 + h / 2); y <= H - 14 - h / 2; y += 10) {
         for (let x = Math.ceil(14 + w / 2); x <= W - 14 - w / 2; x += 14) {
           const d = (x - cx0) ** 2 + (y - cy0) ** 2;
           if (d >= mejorD) continue;
@@ -287,7 +313,7 @@
             if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
           }
           if (!choca) {
-            mejor = { x, y, w, h, w0, h0 };
+            mejor = { x, y, ...dim };
             mejorD = d;
           }
         }
@@ -307,24 +333,23 @@
     grupos.forEach((grupo, gi) => {
       const items = grupo.items.slice().sort((a, b) => (b.peso - a.peso) || (a.pv.length - b.pv.length) || a.id.localeCompare(b.id));
       items.forEach((v, vi) => {
-        let fs = Math.max(12, +(TAM[v.peso] * escalaFuente).toFixed(1));
+        let fs = Math.max(11.5, Math.min(12.5, +(TAM[v.peso] * escalaFuente).toFixed(2)));
         let caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
         if (!caja) {
-          fs = Math.max(12, +(fs * 0.90).toFixed(1));
+          fs = Math.max(11.5, +(fs * 0.96).toFixed(2));
           caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
         }
         if (!caja) caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, false, 0);
         if (!caja) {
           const dim = tamanoMaximoNodo(v, fs);
-          caja = { x: centros[gi][0], y: centros[gi][1], w: dim.w, h: dim.h, w0: dim.w0, h0: dim.h0 };
+          caja = { x: centros[gi][0], y: centros[gi][1], ...dim };
           fallos++;
         }
-        const z = profundidadDe(v.id);
         caja.fs = fs;
         caja.v = v;
         caja.gi = gi;
-        caja.z = z;
-        caja.escalaZ = 0.78 + 0.42 * z;
+        caja.somaX = caja.x;
+        caja.somaY = caja.y - (SOMA_GAP + caja.etiquetaH) / 2;
         ocupados.push(caja);
         colocados.push(caja);
         const c = cajas[gi];
@@ -341,7 +366,7 @@
     el.type = 'button';
     el.className = 'nodo';
     el.dataset.id = v.id;
-    el.innerHTML = `<span>${v.pv}</span>`;
+    el.innerHTML = `<span class="soma" aria-hidden="true"></span><span class="etiqueta">${v.pv}</span>`;
     el.setAttribute('aria-label', `${v.pv}: ${v.es}`);
     el.addEventListener('click', () => {
       if (Date.now() < vista.ignorarClickHasta) return;
@@ -401,24 +426,73 @@
 
     const grado = new Map();
     const vistos = new Set();
+    const tieneParticula = new Set();
     let seleccionadas = [];
 
-    for (const c of candidatos) {
-      if (vistos.has(c.clave)) continue;
-      const da = grado.get(c.a.v.id) || 0;
-      const db = grado.get(c.b.v.id) || 0;
-      if (c.tipo === 'particula') {
-        if ((da >= 2 && db >= 2) || da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO) continue;
-      } else {
-        if (da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO) continue;
-      }
+    function agregar(c) {
       vistos.add(c.clave);
-      grado.set(c.a.v.id, da + 1);
-      grado.set(c.b.v.id, db + 1);
+      grado.set(c.a.v.id, (grado.get(c.a.v.id) || 0) + 1);
+      grado.set(c.b.v.id, (grado.get(c.b.v.id) || 0) + 1);
+      if (c.tipo === 'particula') {
+        tieneParticula.add(c.a.v.id);
+        tieneParticula.add(c.b.v.id);
+      }
       seleccionadas.push(c);
     }
 
+    // Pasada 1: oposiciones (siempre) y mismo verbo base (hasta MAX_ARISTAS_NODO)
+    for (const c of candidatos) {
+      if (c.tipo === 'particula' || vistos.has(c.clave)) continue;
+      const da = grado.get(c.a.v.id) || 0;
+      const db = grado.get(c.b.v.id) || 0;
+      if (c.tipo !== 'oposicion' && (da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO)) continue;
+      agregar(c);
+    }
+
+    // Pasada 2: garantizar al menos una arista de misma partícula para todo nodo
+    // que comparta partícula con otro (ej. turn up con up), sin que base/oposición
+    // saturen antes su grado.
+    const candParticula = candidatos.filter(c => c.tipo === 'particula');
+    for (const c of candParticula) {
+      if (vistos.has(c.clave)) continue;
+      const fa = !tieneParticula.has(c.a.v.id);
+      const fb = !tieneParticula.has(c.b.v.id);
+      if (!fa || !fb) continue;
+      const da = grado.get(c.a.v.id) || 0;
+      const db = grado.get(c.b.v.id) || 0;
+      if (da <= MAX_ARISTAS_NODO && db <= MAX_ARISTAS_NODO) agregar(c);
+    }
+    for (const c of candParticula) {
+      if (vistos.has(c.clave)) continue;
+      const fa = !tieneParticula.has(c.a.v.id);
+      const fb = !tieneParticula.has(c.b.v.id);
+      if (!fa && !fb) continue;
+      const da = grado.get(c.a.v.id) || 0;
+      const db = grado.get(c.b.v.id) || 0;
+      if (da <= MAX_ARISTAS_NODO && db <= MAX_ARISTAS_NODO) agregar(c);
+    }
+    for (const c of candParticula) {
+      if (vistos.has(c.clave)) continue;
+      if (!tieneParticula.has(c.a.v.id) || !tieneParticula.has(c.b.v.id)) agregar(c);
+    }
+
+    // Pasada 3: completar conexiones adicionales de partícula en nodos con grado bajo
+    for (const c of candParticula) {
+      if (vistos.has(c.clave)) continue;
+      const da = grado.get(c.a.v.id) || 0;
+      const db = grado.get(c.b.v.id) || 0;
+      if ((da >= 2 && db >= 2) || da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO) continue;
+      agregar(c);
+    }
+
     if (seleccionadas.length > MAX_ARISTAS_TOTAL) {
+      const particulasPorNodo = new Map();
+      seleccionadas.forEach(e => {
+        if (e.tipo === 'particula') {
+          particulasPorNodo.set(e.a.v.id, (particulasPorNodo.get(e.a.v.id) || 0) + 1);
+          particulasPorNodo.set(e.b.v.id, (particulasPorNodo.get(e.b.v.id) || 0) + 1);
+        }
+      });
       const diag = Math.hypot(packW || 1, packH || 1);
       const largas = seleccionadas
         .filter(e => e.tipo !== 'oposicion' && e.dist > diag * 0.78)
@@ -426,6 +500,13 @@
       const descartar = new Set();
       for (const e of largas) {
         if (seleccionadas.length - descartar.size <= MAX_ARISTAS_TOTAL) break;
+        if (e.tipo === 'particula') {
+          const pa = particulasPorNodo.get(e.a.v.id) || 0;
+          const pb = particulasPorNodo.get(e.b.v.id) || 0;
+          if (pa <= 1 || pb <= 1) continue;
+          particulasPorNodo.set(e.a.v.id, pa - 1);
+          particulasPorNodo.set(e.b.v.id, pb - 1);
+        }
         descartar.add(e.clave);
       }
       seleccionadas = seleccionadas.filter(e => !descartar.has(e.clave));
@@ -499,19 +580,21 @@
       return;
     }
     capa.classList.add('con-foco');
+    const activas = [];
     aristas.forEach(a => {
       const conectado = a.dataset.a === id || a.dataset.b === id;
       a.classList.toggle('activa', conectado);
+      if (conectado) activas.push(a);
     });
+    // Pintar las aristas activas de los tres tipos encima de las atenuadas
+    activas.forEach(a => capa.appendChild(a));
   }
 
-  function puntoBordeCapsula(caja, ux, uy) {
-    const rx = (caja.w0 * caja.escalaZ) / 2 + 1.5;
-    const ry = (caja.h0 * caja.escalaZ) / 2 + 1.5;
-    const denom = Math.hypot(ux / rx, uy / ry);
-    if (!denom) return [caja.x, caja.y];
-    const t = 1 / denom;
-    return [caja.x + ux * t, caja.y + uy * t];
+  function puntoBordeSoma(caja, ux, uy) {
+    const r = caja.somaDia / 2 + 2;
+    const len = Math.hypot(ux, uy);
+    if (!len) return [caja.somaX, caja.somaY];
+    return [caja.somaX + (ux / len) * r, caja.somaY + (uy / len) * r];
   }
 
   function crearBlobNebula(grupo, gi, c) {
@@ -607,10 +690,10 @@
     svg.setAttribute('aria-hidden', 'false');
 
     aristas.forEach(arista => {
-      const x1 = arista.a.x;
-      const y1 = arista.a.y;
-      const x2 = arista.b.x;
-      const y2 = arista.b.y;
+      const x1 = arista.a.somaX;
+      const y1 = arista.a.somaY;
+      const x2 = arista.b.somaX;
+      const y2 = arista.b.somaY;
       const dx = x2 - x1;
       const dy = y2 - y1;
       const len = Math.hypot(dx, dy) || 1;
@@ -621,8 +704,8 @@
       const cx = (x1 + x2) / 2 + nx * curv;
       const cy = (y1 + y2) / 2 + ny * curv;
 
-      const [px1, py1] = puntoBordeCapsula(arista.a, cx - x1, cy - y1);
-      const [px2, py2] = puntoBordeCapsula(arista.b, cx - x2, cy - y2);
+      const [px1, py1] = puntoBordeSoma(arista.a, cx - x1, cy - y1);
+      const [px2, py2] = puntoBordeSoma(arista.b, cx - x2, cy - y2);
 
       const g = document.createElementNS(svgNS, 'g');
       g.setAttribute('class', `arista arista-${arista.tipo}`);
@@ -660,7 +743,7 @@
         ancla.setAttribute('class', 'arista-ancla');
         ancla.setAttribute('cx', ax.toFixed(1));
         ancla.setAttribute('cy', ay.toFixed(1));
-        ancla.setAttribute('r', '1.6');
+        ancla.setAttribute('r', '1.8');
         g.appendChild(ancla);
       }
 
@@ -694,9 +777,10 @@
 
   function actualizarControlesZoom() {
     const pct = Math.round(vista.zoom * 100);
+    const zoomMinActual = vista.enModoFicha ? ZOOM_MIN_FICHA : ZOOM_MIN;
     if (zoomLectura) zoomLectura.textContent = `${pct}%`;
     if (btnZoomIn) btnZoomIn.disabled = vista.zoom >= ZOOM_MAX - 0.01;
-    if (btnZoomOut) btnZoomOut.disabled = vista.zoom <= ZOOM_MIN + 0.01;
+    if (btnZoomOut) btnZoomOut.disabled = vista.zoom <= zoomMinActual + 0.01;
     escenario.classList.toggle('con-zoom', !vista.esLista && vista.zoom > 1.001);
   }
 
@@ -738,10 +822,21 @@
     vista.panY = Math.max(minPanY, Math.min(maxPanY, vista.panY));
   }
 
-  function aplicarTransformNube() {
+  function aplicarTransformNube(opciones) {
     if (vista.esLista) {
+      nube.classList.remove('animando-vista');
       nube.style.transform = 'none';
       return;
+    }
+    clearTimeout(vista.timerAnimVista);
+    if (opciones && opciones.animar && !reduceMovimiento()) {
+      nube.classList.add('animando-vista');
+      vista.timerAnimVista = setTimeout(() => {
+        vista.timerAnimVista = null;
+        nube.classList.remove('animando-vista');
+      }, 380);
+    } else {
+      nube.classList.remove('animando-vista');
     }
     if (vista.zoom === 1 && Math.abs(vista.panX) < 0.01 && Math.abs(vista.panY) < 0.01) {
       nube.style.transform = 'translate(0, 0) scale(1)';
@@ -749,6 +844,52 @@
       nube.style.transform = `translate(${vista.panX.toFixed(2)}px, ${vista.panY.toFixed(2)}px) scale(${vista.zoom.toFixed(4)})`;
     }
     actualizarControlesZoom();
+  }
+
+  function ajustarVistaParaFicha(opciones) {
+    if (vista.esLista || !vista.W || !vista.H) return;
+    const escRect = escenario.getBoundingClientRect();
+    const panelW = panel.getBoundingClientRect().width || panel.offsetWidth || Math.min(560, window.innerWidth);
+    const limiteDerecho = Math.min(window.innerWidth - panelW, escRect.right);
+    const anchoLibre = limiteDerecho - escRect.left;
+    const altoLibre = escRect.height;
+    if (anchoLibre < 120 || altoLibre < 120) return;
+
+    const pad = 14;
+    const dispW = Math.max(1, anchoLibre - pad * 2);
+    const dispH = Math.max(1, altoLibre - pad * 2);
+    const nodosW = Math.max(1, vista.nodosRight - vista.nodosLeft);
+    const nodosH = Math.max(1, vista.nodosBottom - vista.nodosTop);
+    const escalaMaxCabe = Math.min(1, dispW / nodosW, dispH / nodosH);
+    const zPrev = vista.previaFicha ? vista.previaFicha.zoom : vista.zoom;
+
+    // Primero intentamos encajar reduciendo solo el pan dentro de [ZOOM_MIN, zPrev].
+    // Si aun así los 72 nodos no caben en el espacio libre, aplicamos la excepción
+    // exclusiva de modo ficha hasta ZOOM_MIN_FICHA (0.55).
+    const zObjetivo = escalaMaxCabe >= ZOOM_MIN
+      ? Math.max(ZOOM_MIN, Math.min(zPrev, escalaMaxCabe))
+      : Math.max(ZOOM_MIN_FICHA, escalaMaxCabe);
+
+    let panX = anchoLibre / 2 - ((vista.nodosLeft + vista.nodosRight) / 2) * zObjetivo;
+    let panY = altoLibre / 2 - ((vista.nodosTop + vista.nodosBottom) / 2) * zObjetivo;
+
+    // Garantizar que el nodo activo quede siempre visible y nunca tapado por el panel.
+    const pos = estado.abierto ? vista.posNodos.get(estado.abierto) : null;
+    if (pos) {
+      const izq = panX + (pos.x - pos.w / 2) * zObjetivo;
+      const der = panX + (pos.x + pos.w / 2) * zObjetivo;
+      const arr = panY + (pos.y - pos.h / 2) * zObjetivo;
+      const abj = panY + (pos.y + pos.h / 2) * zObjetivo;
+      if (der > anchoLibre - pad) panX -= der - (anchoLibre - pad);
+      if (izq < pad) panX += pad - izq;
+      if (abj > altoLibre - pad) panY -= abj - (altoLibre - pad);
+      if (arr < pad) panY += pad - arr;
+    }
+
+    vista.zoom = zObjetivo;
+    vista.panX = panX;
+    vista.panY = panY;
+    aplicarTransformNube(opciones);
   }
 
   function hacerZoomEn(nuevoZoom, cx, cy, opciones) {
@@ -842,9 +983,10 @@
         el.style.removeProperty('--y');
         el.style.removeProperty('--z');
         el.style.removeProperty('--zi');
-        el.style.removeProperty('--escala-z');
+        el.style.removeProperty('--soma-d');
+        el.style.removeProperty('--fs');
+        el.style.removeProperty('--lh');
         el.style.removeProperty('--opacidad-z');
-        el.style.removeProperty('--sat-z');
         el.style.removeProperty('--bg-a');
         el.style.removeProperty('--bd-a');
         el.style.removeProperty('--glow-z');
@@ -908,6 +1050,69 @@
     const { colocados, cajas, packW, packH } = pack;
     window.__pvFallos = pack.fallos;
 
+    // Encajar escena interna si fue necesario un factor > 1; en escritorio estándar queda en 1.
+    let fitScale = 1;
+    let fitOx = 0;
+    let fitOy = 0;
+    vista.posNodos = new Map();
+    if (colocados.length) {
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      let nx1 = Infinity, ny1 = Infinity, nx2 = -Infinity, ny2 = -Infinity;
+      colocados.forEach(c => {
+        const cx1 = c.x - c.w / 2, cx2 = c.x + c.w / 2;
+        const cy1 = c.y - c.h / 2, cy2 = c.y + c.h / 2;
+        nx1 = Math.min(nx1, cx1); nx2 = Math.max(nx2, cx2);
+        ny1 = Math.min(ny1, cy1); ny2 = Math.max(ny2, cy2);
+        x1 = Math.min(x1, cx1); x2 = Math.max(x2, cx2);
+        y1 = Math.min(y1, cy1); y2 = Math.max(y2, cy2);
+      });
+      grupos.forEach((grupo, gi) => {
+        const c = cajas[gi];
+        if (c.x1 === Infinity) return;
+        const cx = (c.x1 + c.x2) / 2;
+        const lw = medirTexto(grupo.nombre, 11) + 16;
+        x1 = Math.min(x1, c.x1 - 24, cx - lw / 2);
+        x2 = Math.max(x2, c.x2 + 24, cx + lw / 2);
+        y1 = Math.min(y1, c.y1 - 42);
+        y2 = Math.max(y2, c.y2 + 24);
+      });
+      const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
+      fitScale = Math.min(1, (W - 28) / ancho, (H - 28) / alto);
+      fitOx = fitScale < 1 ? (W / 2 - fitScale * (x1 + ancho / 2)) : 0;
+      fitOy = fitScale < 1 ? (H / 2 - fitScale * (y1 + alto / 2)) : 0;
+      escenaGrafo.style.transform = fitScale < 1
+        ? `translate(${fitOx.toFixed(2)}px, ${fitOy.toFixed(2)}px) scale(${fitScale.toFixed(4)})`
+        : 'none';
+      vista.fitLeft = fitOx + x1 * fitScale;
+      vista.fitRight = fitOx + x2 * fitScale;
+      vista.fitTop = fitOy + y1 * fitScale;
+      vista.fitBottom = fitOy + y2 * fitScale;
+      vista.nodosLeft = fitOx + nx1 * fitScale;
+      vista.nodosRight = fitOx + nx2 * fitScale;
+      vista.nodosTop = fitOy + ny1 * fitScale;
+      vista.nodosBottom = fitOy + ny2 * fitScale;
+      colocados.forEach(c => {
+        vista.posNodos.set(c.v.id, {
+          x: fitOx + c.x * fitScale,
+          y: fitOy + c.y * fitScale,
+          w: c.w * fitScale,
+          h: c.h * fitScale
+        });
+      });
+    } else {
+      escenaGrafo.style.transform = 'none';
+      vista.fitLeft = 0;
+      vista.fitRight = W;
+      vista.fitTop = 0;
+      vista.fitBottom = H;
+      vista.nodosLeft = 0;
+      vista.nodosRight = W;
+      vista.nodosTop = 0;
+      vista.nodosBottom = H;
+    }
+    vista.W = W;
+    vista.H = H;
+
     // regiones de color orgánicas (nebulas), capa SVG de aristas y etiquetas sin caja
     escenaGrafo.querySelectorAll('.nebula, .capa-aristas, .etiqueta-grupo').forEach(el => el.remove());
     grupos.forEach((grupo, gi) => {
@@ -919,6 +1124,8 @@
     const aristas = construirAristas(colocados, grupos, packW, packH);
     renderizarAristas(aristas, Math.max(W, packW), Math.max(H, packH), escenaGrafo);
 
+    // Separar la etiqueta al menos 12 px visuales respecto al nodo más cercano de su grupo
+    const gapEtiqueta = Math.min(26, Math.max(18, Math.ceil(14 / Math.max(0.55, fitScale))));
     grupos.forEach((grupo, gi) => {
       const c = cajas[gi];
       if (c.x1 === Infinity) return;
@@ -927,7 +1134,7 @@
       etiqueta.dataset.grupo = String(gi);
       etiqueta.style.setProperty('--c', grupo.color);
       etiqueta.style.left = `${((c.x1 + c.x2) / 2).toFixed(1)}px`;
-      etiqueta.style.top = `${(c.y1 - 18).toFixed(1)}px`;
+      etiqueta.style.top = `${(c.y1 - gapEtiqueta).toFixed(1)}px`;
       etiqueta.textContent = grupo.nombre;
       escenaGrafo.appendChild(etiqueta);
     });
@@ -951,16 +1158,14 @@
       escenaGrafo.appendChild(el);
 
       const z = caja.z;
-      const escalaZ = caja.escalaZ;
-      const opacidadZ = 0.78 + 0.22 * z;
-      const satPct = Math.round(72 + z * 28);
-      const bgPct = Math.round(7 + z * 13);
-      const bdPct = Math.round(26 + z * 30);
-      const shadowY = (2 + z * 14).toFixed(1);
-      const shadowBlur = (6 + z * 22).toFixed(1);
-      const shadowAlpha = (0.35 + z * 0.42).toFixed(2);
+      const opacidadZ = 0.85 + 0.15 * z;
+      const bgPct = Math.round(24 + z * 34);
+      const bdPct = Math.round(48 + z * 44);
+      const shadowY = (2 + z * 10).toFixed(1);
+      const shadowBlur = (5 + z * 16).toFixed(1);
+      const shadowAlpha = (0.35 + z * 0.35).toFixed(2);
       const glowBlur = (4 + z * 18).toFixed(1);
-      const glowAlpha = Math.round(10 + z * 34);
+      const glowAlpha = Math.round(14 + z * 44);
       const color = grupos[caja.gi].color;
 
       el.dataset.grupo = String(caja.gi);
@@ -971,13 +1176,14 @@
       el.style.setProperty('--y', `${caja.y.toFixed(2)}px`);
       el.style.setProperty('--z', z.toFixed(4));
       el.style.setProperty('--zi', String(2 + Math.round(z * 3)));
-      el.style.setProperty('--escala-z', escalaZ.toFixed(4));
+      el.style.setProperty('--soma-d', `${caja.somaDia}px`);
+      el.style.setProperty('--fs', `${caja.fs}px`);
+      el.style.setProperty('--lh', `${caja.etiquetaH}px`);
       el.style.setProperty('--opacidad-z', opacidadZ.toFixed(3));
-      el.style.setProperty('--sat-z', `${satPct}%`);
       el.style.setProperty('--bg-a', `${bgPct}%`);
       el.style.setProperty('--bd-a', `${bdPct}%`);
       el.style.setProperty('--glow-z', `0 ${shadowY}px ${shadowBlur}px -2px rgba(0, 0, 0, ${shadowAlpha}), 0 0 ${glowBlur}px 0px color-mix(in srgb, var(--c) ${glowAlpha}%, transparent)`);
-      el.style.fontSize = caja.fs + 'px';
+      el.style.fontSize = '';
       el.style.transform = '';
       el.classList.toggle('activo', estado.abierto === v.id);
 
@@ -1011,45 +1217,10 @@
 
     if (estado.criterio === 'repaso') renderizarBarraRepaso(leyenda);
 
-    // encajar escena interna si fue necesario un factor > 1; en escritorio estándar queda en 1
-    if (colocados.length) {
-      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-      colocados.forEach(c => {
-        x1 = Math.min(x1, c.x - c.w / 2); x2 = Math.max(x2, c.x + c.w / 2);
-        y1 = Math.min(y1, c.y - c.h / 2); y2 = Math.max(y2, c.y + c.h / 2);
-      });
-      grupos.forEach((grupo, gi) => {
-        const c = cajas[gi];
-        if (c.x1 === Infinity) return;
-        const cx = (c.x1 + c.x2) / 2;
-        const lw = medirTexto(grupo.nombre, 11) + 16;
-        x1 = Math.min(x1, c.x1 - 24, cx - lw / 2);
-        x2 = Math.max(x2, c.x2 + 24, cx + lw / 2);
-        y1 = Math.min(y1, c.y1 - 30);
-        y2 = Math.max(y2, c.y2 + 24);
-      });
-      const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
-      const fitScale = Math.min(1, (W - 28) / ancho, (H - 28) / alto);
-      const fitOx = fitScale < 1 ? (W / 2 - fitScale * (x1 + ancho / 2)) : 0;
-      const fitOy = fitScale < 1 ? (H / 2 - fitScale * (y1 + alto / 2)) : 0;
-      escenaGrafo.style.transform = fitScale < 1
-        ? `translate(${fitOx.toFixed(2)}px, ${fitOy.toFixed(2)}px) scale(${fitScale.toFixed(4)})`
-        : 'none';
-      vista.fitLeft = fitOx + x1 * fitScale;
-      vista.fitRight = fitOx + x2 * fitScale;
-      vista.fitTop = fitOy + y1 * fitScale;
-      vista.fitBottom = fitOy + y2 * fitScale;
-      vista.W = W;
-      vista.H = H;
-      aplicarTransformNube();
+    if (estado.abierto) {
+      vista.enModoFicha = true;
+      ajustarVistaParaFicha({ animar: false });
     } else {
-      escenaGrafo.style.transform = 'none';
-      vista.fitLeft = 0;
-      vista.fitRight = W;
-      vista.fitTop = 0;
-      vista.fitBottom = H;
-      vista.W = W;
-      vista.H = H;
       aplicarTransformNube();
     }
 
@@ -1308,6 +1479,17 @@
         <button type="button" class="cerrar-movil">Cerrar ficha</button>
       </div>`;
 
+    if (!vista.enModoFicha && !vista.esLista) {
+      vista.previaFicha = { zoom: vista.zoom, panX: vista.panX, panY: vista.panY };
+      vista.enModoFicha = true;
+    }
+    if (parallaxRaf) {
+      cancelAnimationFrame(parallaxRaf);
+      parallaxRaf = null;
+    }
+    nube.style.setProperty('--mx', '0px');
+    nube.style.setProperty('--my', '0px');
+
     panel.classList.add('abierta');
     velo.classList.add('visible');
     document.body.classList.add('con-ficha');
@@ -1319,6 +1501,7 @@
     const nodoActivo = nube.querySelector(`.nodo[data-id="${id}"]`);
     if (nodoActivo) nodoActivo.classList.add('activo');
     resaltarAristasDeNodo(id);
+    ajustarVistaParaFicha({ animar: true });
 
     actualizarSombraScroll();
     requestAnimationFrame(actualizarSombraScroll);
@@ -1502,6 +1685,17 @@
     panel.classList.remove('abierta');
     velo.classList.remove('visible');
     document.body.classList.remove('con-ficha');
+    if (vista.enModoFicha) {
+      vista.enModoFicha = false;
+      if (vista.previaFicha) {
+        vista.zoom = vista.previaFicha.zoom;
+        vista.panX = vista.previaFicha.panX;
+        vista.panY = vista.previaFicha.panY;
+        vista.previaFicha = null;
+      }
+      limitarVista();
+      aplicarTransformNube({ animar: true });
+    }
     setTimeout(() => { if (!estado.abierto) panel.innerHTML = ''; }, 320);
     if (estado.ultimoFoco && document.contains(estado.ultimoFoco) && estado.ultimoFoco.focus) estado.ultimoFoco.focus();
     estado.ultimoFoco = null;
@@ -1767,16 +1961,21 @@
 
   if (btnZoomIn) {
     btnZoomIn.addEventListener('click', () => {
+      if (vista.esLista || estado.abierto) return;
       hacerZoomEn(vista.zoom * 1.25, vista.W / 2, vista.H / 2, { interactivo: false, anunciarAhora: true });
     });
   }
   if (btnZoomOut) {
     btnZoomOut.addEventListener('click', () => {
+      if (vista.esLista || estado.abierto) return;
       hacerZoomEn(vista.zoom / 1.25, vista.W / 2, vista.H / 2, { interactivo: false, anunciarAhora: true });
     });
   }
   if (btnZoomReset) {
-    btnZoomReset.addEventListener('click', restablecerZoom);
+    btnZoomReset.addEventListener('click', () => {
+      if (vista.esLista || estado.abierto) return;
+      restablecerZoom();
+    });
   }
 
   document.addEventListener('keydown', e => {
