@@ -15,7 +15,9 @@
   const tabs = Array.from(document.querySelectorAll('.criterio'));
 
   const CLAVE_PRACTICA = 'pv-nube-practica-v1';
+  const CLAVE_SRS = 'pv-srs-v1';
   const practicas = cargarPracticas();
+  const srs = cargarSrs();
 
   const TIPO_PROMPT = {
     intransitivo: 'intransitivo',
@@ -69,6 +71,13 @@
 
   const NIVELES = { 1: { nombre: 'A2', color: '#9ee6b8' }, 2: { nombre: 'B1', color: '#8fb8ff' }, 3: { nombre: 'B2', color: '#c3a8ff' } };
   const SENTIDOS = { literal: { nombre: 'Literal', color: '#9ee6b8' }, idiomatico: { nombre: 'Idiomático', color: '#f2b880' } };
+  const GRUPOS_REPASO = {
+    vencido: { nombre: 'Vencidos', color: '#ff7b72' },
+    hoy: { nombre: 'Para hoy', color: '#ffd479' },
+    proximo: { nombre: 'Próximos 7 días', color: '#7fb0e8' },
+    'mas-adelante': { nombre: 'Más adelante', color: '#9ee6b8' },
+    'sin-empezar': { nombre: 'Sin empezar', color: '#8d97a3' }
+  };
 
   const CRITERIOS = {
     gramatica: {
@@ -94,6 +103,18 @@
     nivel: {
       etiqueta: 'Nivel',
       grupos: () => [1, 2, 3].map(k => ({ clave: String(k), nombre: NIVELES[k].nombre, color: NIVELES[k].color, items: V.filter(v => v.nivel === k) })).filter(g => g.items.length)
+    },
+    repaso: {
+      etiqueta: 'Repaso',
+      grupos: () => {
+        const hoy = hoyLocal();
+        const limite7 = sumarDias(hoy, 7);
+        const cubetas = { vencido: [], hoy: [], proximo: [], 'mas-adelante': [], 'sin-empezar': [] };
+        V.forEach(v => { cubetas[clasificarSrs(v.id, hoy, limite7)].push(v); });
+        return Object.keys(GRUPOS_REPASO)
+          .map(k => ({ clave: k, nombre: GRUPOS_REPASO[k].nombre, color: GRUPOS_REPASO[k].color, items: cubetas[k] }))
+          .filter(g => g.items.length);
+      }
     }
   };
 
@@ -115,7 +136,7 @@
     return grupos;
   }
 
-  const estado = { criterio: 'gramatica', consulta: '', abierto: null, ultimoFoco: null };
+  const estado = { criterio: 'gramatica', consulta: '', abierto: null, ultimoFoco: null, enRepaso: false, timerAvance: null, resumenBase: '' };
 
   /* ---------- medida y colocación ---------- */
 
@@ -163,7 +184,7 @@
     const w = medirTexto(v.pv, fs) + 29;
     const h = fs * 1.15 + 17;
     const [cx0, cy0] = centros[gi];
-    for (let i = 0; i < 2400; i++) {
+    for (let i = 0; i < 3600; i++) {
       const t = i + semilla * 17 + gi * 5;
       const ang = t * 0.46;
       const rad = 8 * Math.sqrt(t);
@@ -222,12 +243,42 @@
     return el;
   }
 
+  function renderizarBarraRepaso(leyenda) {
+    if (!leyenda) return;
+    const n = obtenerPendientes().length;
+    const barra = document.createElement('div');
+    barra.className = 'leyenda-repaso';
+    barra.innerHTML = `
+      <span class="contador-pendientes${n ? ' con-pendientes' : ''}">${n} ${n === 1 ? 'pendiente' : 'pendientes'} hoy</span>
+      <button type="button" id="empezar-repaso" class="empezar-repaso"${n ? '' : ' disabled'}>${n ? 'Empezar repaso' : 'Nada pendiente'}</button>`;
+    leyenda.appendChild(barra);
+    const btn = barra.querySelector('#empezar-repaso');
+    btn.addEventListener('click', () => {
+      const cola = obtenerPendientes();
+      if (!cola.length) return;
+      abrir(cola[0].id, { desdeRepaso: true });
+    });
+  }
+
+  function actualizarResumenBase(grupos) {
+    if (estado.criterio === 'repaso') {
+      const nPend = obtenerPendientes().length;
+      estado.resumenBase = `${nPend} ${nPend === 1 ? 'pendiente' : 'pendientes'} hoy · ${V.length} verbos`;
+    } else {
+      estado.resumenBase = `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'} · ${V.length} verbos`;
+    }
+    resumen.textContent = estado.resumenBase;
+  }
+
   function disponerLista(grupos) {
     nube.classList.add('lista');
     nube.style.transform = 'none';
     nube.querySelectorAll('.halo, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
     const leyenda = document.getElementById('leyenda');
-    if (leyenda) leyenda.innerHTML = '';
+    if (leyenda) {
+      leyenda.innerHTML = '';
+      if (estado.criterio === 'repaso') renderizarBarraRepaso(leyenda);
+    }
 
     const usados = new Set();
     grupos.forEach((g, gi) => {
@@ -256,7 +307,7 @@
     });
 
     window.__pvFallos = 0;
-    resumen.textContent = `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'} · ${V.length} verbos`;
+    actualizarResumenBase(grupos);
     aplicarFiltro();
   }
 
@@ -279,7 +330,7 @@
     // Si el área no da para todos los verbos sin encimarse, se empaqueta en un
     // lienzo virtual más grande y luego se encoge: nunca se superponen las píldoras.
     let pack = null;
-    for (const factor of [1, 1.34, 1.8]) {
+    for (const factor of [1, 1.34, 1.8, 2.35]) {
       const intento = empaquetar(grupos, Math.round(W * factor), Math.round(H * factor), escalaFuente, margen);
       if (!pack || intento.fallos < pack.fallos) pack = intento;
       if (intento.fallos === 0) break;
@@ -359,28 +410,34 @@
       });
     });
 
-    // encajar todo en el escenario (nodos y etiquetas de grupo)
-    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-    colocados.forEach(c => {
-      x1 = Math.min(x1, c.x - c.w / 2); x2 = Math.max(x2, c.x + c.w / 2);
-      y1 = Math.min(y1, c.y - c.h / 2); y2 = Math.max(y2, c.y + c.h / 2);
-    });
-    grupos.forEach((grupo, gi) => {
-      const c = cajas[gi];
-      if (c.x1 === Infinity) return;
-      const cx = (c.x1 + c.x2) / 2;
-      const lw = medirTexto(grupo.nombre, 10) + 28;
-      x1 = Math.min(x1, cx - lw / 2);
-      x2 = Math.max(x2, cx + lw / 2);
-      y1 = Math.min(y1, c.y1 - 24);
-    });
-    const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
-    const s = Math.min(1, (W - 26) / ancho, (H - 26) / alto);
-    const ox = W / 2 - s * (x1 + ancho / 2);
-    const oy = H / 2 - s * (y1 + alto / 2);
-    nube.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
+    if (estado.criterio === 'repaso') renderizarBarraRepaso(leyenda);
 
-    resumen.textContent = `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'} · ${V.length} verbos`;
+    // encajar todo en el escenario (nodos y etiquetas de grupo)
+    if (colocados.length) {
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      colocados.forEach(c => {
+        x1 = Math.min(x1, c.x - c.w / 2); x2 = Math.max(x2, c.x + c.w / 2);
+        y1 = Math.min(y1, c.y - c.h / 2); y2 = Math.max(y2, c.y + c.h / 2);
+      });
+      grupos.forEach((grupo, gi) => {
+        const c = cajas[gi];
+        if (c.x1 === Infinity) return;
+        const cx = (c.x1 + c.x2) / 2;
+        const lw = medirTexto(grupo.nombre, 10) + 28;
+        x1 = Math.min(x1, cx - lw / 2);
+        x2 = Math.max(x2, cx + lw / 2);
+        y1 = Math.min(y1, c.y1 - 24);
+      });
+      const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
+      const s = Math.min(1, (W - 26) / ancho, (H - 26) / alto);
+      const ox = W / 2 - s * (x1 + ancho / 2);
+      const oy = H / 2 - s * (y1 + alto / 2);
+      nube.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
+    } else {
+      nube.style.transform = 'none';
+    }
+
+    actualizarResumenBase(grupos);
     aplicarFiltro();
   }
 
@@ -396,6 +453,7 @@
       if (coincide) visibles++;
     });
     if (q) resumen.textContent = `${visibles} de ${V.length} verbos · “${estado.consulta.trim()}”`;
+    else resumen.textContent = estado.resumenBase;
     nube.classList.toggle('apagando', Boolean(q));
   }
 
@@ -489,15 +547,22 @@
 
   /* ---------- ficha ---------- */
 
-  function abrir(id) {
+  function abrir(id, opciones) {
+    clearTimeout(estado.timerAvance);
+    estado.timerAvance = null;
     const v = V.find(x => x.id === id);
     if (!v) return;
+    const desdeRepaso = Boolean(opciones && opciones.desdeRepaso);
+    if (!estado.abierto) estado.ultimoFoco = document.activeElement;
     estado.abierto = id;
-    estado.ultimoFoco = document.activeElement;
+    estado.enRepaso = desdeRepaso;
 
     const tipo = TIPOS[v.tipo];
     const tema = TEMAS[v.tema];
     const nivel = NIVELES[v.nivel];
+    const hoy = hoyLocal();
+    const estadoClave = clasificarSrs(v.id, hoy, sumarDias(hoy, 7));
+    const pendientesCola = estado.enRepaso ? obtenerPendientes(hoy).length : 0;
 
     const relacionados = V
       .filter(x => x.id !== v.id && (x.base === v.base || x.parte === v.parte))
@@ -519,6 +584,7 @@
           <span class="pastilla">${v.idiomatico ? 'Sentido idiomático' : 'Sentido literal'}</span>
           <span class="pastilla">${tema.nombre}</span>
         </div>
+        <p class="estado-srs" id="estado-srs" data-estado="${estadoClave}">${formatearEstadoSrs(srs[v.id])}</p>
       </div>
       <div class="ficha-cuerpo">
         <section class="bloque bloque-regla">
@@ -571,6 +637,17 @@
                 ${p.nota ? `<p class="modelo-nota">${p.nota}</p>` : ''}
               </div>
             </div>`).join('')}
+        </section>
+
+        <section class="bloque bloque-srs">
+          <h3>¿Cómo te salió?</h3>
+          <p class="indicacion">Marca qué tan bien recordaste este verbo para programar su próximo repaso.${pendientesCola > 0 ? ` <span class="cola-repaso">(${pendientesCola} ${pendientesCola === 1 ? 'pendiente' : 'pendientes'} hoy)</span>` : ''}</p>
+          <div class="botones-srs" role="group" aria-label="Calificar recuerdo del verbo">
+            <button type="button" class="btn-srs btn-srs-5" data-grade="5">Dominado</button>
+            <button type="button" class="btn-srs btn-srs-3" data-grade="3">Repasar</button>
+            <button type="button" class="btn-srs btn-srs-1" data-grade="1">No lo sabía</button>
+          </div>
+          <p class="confirmacion-srs" aria-live="polite" hidden></p>
         </section>
 
         ${relacionados.length ? `
@@ -691,17 +768,85 @@
       });
     });
 
+    const estadoSrsEl = panel.querySelector('#estado-srs');
+    const confirmacionSrs = panel.querySelector('.confirmacion-srs');
+    const botonesSrs = Array.from(panel.querySelectorAll('.btn-srs'));
+    let timerConfirmacionSrs = null;
+
+    botonesSrs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const grade = Number(btn.dataset.grade);
+        const nueva = calificarSrs(v.id, grade);
+        if (!nueva) return;
+
+        const hoyActual = hoyLocal();
+        const claveActual = clasificarSrs(v.id, hoyActual, sumarDias(hoyActual, 7));
+        if (estadoSrsEl) {
+          estadoSrsEl.textContent = formatearEstadoSrs(nueva);
+          estadoSrsEl.dataset.estado = claveActual;
+        }
+
+        const textoDias = `Repaso en ${nueva.interval} ${nueva.interval === 1 ? 'día' : 'días'}`;
+        if (estado.criterio === 'repaso') disponer();
+
+        clearTimeout(timerConfirmacionSrs);
+        if (estado.enRepaso) {
+          const siguientes = obtenerPendientes();
+          if (siguientes.length > 0) {
+            botonesSrs.forEach(b => { b.disabled = true; });
+            if (confirmacionSrs) {
+              confirmacionSrs.textContent = `${textoDias} · Siguiente pendiente…`;
+              confirmacionSrs.hidden = false;
+            }
+            anunciar(`${textoDias}. Abriendo siguiente verbo pendiente.`);
+            estado.timerAvance = setTimeout(() => {
+              estado.timerAvance = null;
+              if (estado.abierto === v.id && estado.enRepaso) {
+                abrir(siguientes[0].id, { desdeRepaso: true });
+              }
+            }, 650);
+          } else {
+            estado.enRepaso = false;
+            const colaEl = panel.querySelector('.cola-repaso');
+            if (colaEl) colaEl.remove();
+            if (confirmacionSrs) {
+              confirmacionSrs.textContent = `${textoDias} · ¡Repaso de hoy completado!`;
+              confirmacionSrs.hidden = false;
+            }
+            anunciar(`${textoDias}. Repaso de hoy completado.`);
+            timerConfirmacionSrs = setTimeout(() => {
+              if (confirmacionSrs) confirmacionSrs.hidden = true;
+            }, 3200);
+          }
+        } else {
+          if (confirmacionSrs) {
+            confirmacionSrs.textContent = textoDias;
+            confirmacionSrs.hidden = false;
+          }
+          anunciar(textoDias);
+          timerConfirmacionSrs = setTimeout(() => {
+            if (confirmacionSrs) confirmacionSrs.hidden = true;
+          }, 2600);
+        }
+      });
+    });
+
     setTimeout(() => panel.querySelector('.cerrar').focus(), 60);
   }
 
   function cerrar() {
+    clearTimeout(estado.timerAvance);
+    estado.timerAvance = null;
+    estado.enRepaso = false;
     if (!estado.abierto) return;
     estado.abierto = null;
     panel.classList.remove('abierta');
     velo.classList.remove('visible');
     document.body.classList.remove('con-ficha');
     setTimeout(() => { if (!estado.abierto) panel.innerHTML = ''; }, 320);
-    if (estado.ultimoFoco && estado.ultimoFoco.focus) estado.ultimoFoco.focus();
+    if (estado.ultimoFoco && document.contains(estado.ultimoFoco) && estado.ultimoFoco.focus) estado.ultimoFoco.focus();
+    estado.ultimoFoco = null;
   }
 
   function resaltar(texto, pv) {
@@ -726,6 +871,118 @@
   }
   function guardarPracticas() {
     try { localStorage.setItem(CLAVE_PRACTICA, JSON.stringify(practicas)); } catch (e) { /* modo privado */ }
+  }
+
+  /* ---------- repaso espaciado (SRS) ---------- */
+
+  function cargarSrs() {
+    try {
+      const datos = JSON.parse(localStorage.getItem(CLAVE_SRS));
+      return datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function guardarSrs() {
+    try { localStorage.setItem(CLAVE_SRS, JSON.stringify(srs)); } catch (e) { /* modo privado */ }
+  }
+
+  function formatearFechaLocal(fecha) {
+    const y = fecha.getFullYear();
+    const m = String(fecha.getMonth() + 1).padStart(2, '0');
+    const d = String(fecha.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function hoyLocal() {
+    return formatearFechaLocal(new Date());
+  }
+
+  function sumarDias(fechaStr, dias) {
+    const partes = String(fechaStr).split('-').map(Number);
+    const dt = new Date(partes[0], partes[1] - 1, partes[2] + dias, 12, 0, 0);
+    return formatearFechaLocal(dt);
+  }
+
+  function diasEntre(desdeStr, hastaStr) {
+    const a = String(desdeStr).split('-').map(Number);
+    const b = String(hastaStr).split('-').map(Number);
+    const utcA = Date.UTC(a[0], a[1] - 1, a[2]);
+    const utcB = Date.UTC(b[0], b[1] - 1, b[2]);
+    return Math.round((utcB - utcA) / 86400000);
+  }
+
+  function clasificarSrs(id, hoy, limite7) {
+    const entrada = srs[id];
+    if (!entrada || typeof entrada.due !== 'string') return 'sin-empezar';
+    if (entrada.due < hoy) return 'vencido';
+    if (entrada.due === hoy) return 'hoy';
+    if (entrada.due <= limite7) return 'proximo';
+    return 'mas-adelante';
+  }
+
+  function obtenerPendientes(fecha) {
+    const hoy = fecha || hoyLocal();
+    return V
+      .filter(v => {
+        const entrada = srs[v.id];
+        return entrada && typeof entrada.due === 'string' && entrada.due <= hoy;
+      })
+      .sort((a, b) => {
+        const da = srs[a.id].due;
+        const db = srs[b.id].due;
+        if (da !== db) return da < db ? -1 : 1;
+        return a.pv.localeCompare(b.pv);
+      });
+  }
+
+  function calificarSrs(id, grade) {
+    if (grade !== 1 && grade !== 3 && grade !== 5) return null;
+    const prev = srs[id] && typeof srs[id] === 'object' ? srs[id] : {};
+    let ease = typeof prev.ease === 'number' && Number.isFinite(prev.ease) ? prev.ease : 2.5;
+    let interval = typeof prev.interval === 'number' && Number.isFinite(prev.interval) && prev.interval >= 1 ? prev.interval : 1;
+    let reps = typeof prev.reps === 'number' && Number.isFinite(prev.reps) && prev.reps >= 0 ? prev.reps : 0;
+    let lapses = typeof prev.lapses === 'number' && Number.isFinite(prev.lapses) && prev.lapses >= 0 ? prev.lapses : 0;
+
+    if (grade === 1) {
+      interval = 1;
+      ease = Math.max(1.3, ease - 0.2);
+      lapses++;
+    } else if (grade === 3) {
+      interval = Math.max(1, Math.round(interval * 1.2));
+      ease = Math.max(1.3, ease - 0.05);
+    } else {
+      interval = Math.max(2, Math.round(interval * ease));
+      ease = Math.min(3.0, ease + 0.1);
+      reps++;
+    }
+
+    ease = Math.round(ease * 100) / 100;
+    interval = Math.min(interval, 120);
+    const due = sumarDias(hoyLocal(), interval);
+    const nueva = { ease, interval, due, reps, lapses, last: Date.now() };
+    srs[id] = nueva;
+    guardarSrs();
+    return nueva;
+  }
+
+  function formatearEstadoSrs(entrada) {
+    if (!entrada || typeof entrada.due !== 'string') return 'Sin practicar todavía';
+    const diff = diasEntre(hoyLocal(), entrada.due);
+    let cuando;
+    if (diff < 0) {
+      const dias = Math.abs(diff);
+      cuando = `vencido hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+    } else if (diff === 0) {
+      cuando = 'vence hoy';
+    } else if (diff === 1) {
+      cuando = 'vence mañana';
+    } else {
+      cuando = `vence en ${diff} días`;
+    }
+    const reps = typeof entrada.reps === 'number' && Number.isFinite(entrada.reps) && entrada.reps >= 0 ? entrada.reps : 0;
+    const repTexto = `${reps} ${reps === 1 ? 'repaso' : 'repasos'}`;
+    return `Repaso: ${cuando} · ${repTexto}`;
   }
 
   /* ---------- controles ---------- */

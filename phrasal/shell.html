@@ -372,6 +372,7 @@
     top: 0;
     z-index: 15;
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
     padding: 8px 4px 12px;
@@ -380,6 +381,46 @@
     -webkit-backdrop-filter: blur(8px);
   }
   .leyenda:empty { display: none; }
+
+  .leyenda-repaso {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .contador-pendientes {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--tenue);
+    white-space: nowrap;
+  }
+  .contador-pendientes.con-pendientes { color: #ffd479; }
+  .empezar-repaso {
+    background: rgba(255, 212, 121, .14);
+    border: 1px solid rgba(255, 212, 121, .5);
+    color: #ffe8b3;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .empezar-repaso:hover:not(:disabled) {
+    background: rgba(255, 212, 121, .24);
+    border-color: #ffd479;
+    color: var(--texto);
+  }
+  .empezar-repaso:disabled {
+    background: rgba(255, 255, 255, .03);
+    border-color: var(--linea);
+    color: var(--apagado);
+    cursor: default;
+  }
 
   .leyenda-chip {
     display: flex;
@@ -551,6 +592,19 @@
   .pastilla.nivel-1 { color: #9ee6b8; border-color: #2f4c3a; }
   .pastilla.nivel-2 { color: #8fb8ff; border-color: #2f3f57; }
   .pastilla.nivel-3 { color: #c3a8ff; border-color: #413558; }
+
+  .estado-srs {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .06em;
+    color: var(--tenue);
+  }
+  .estado-srs[data-estado="vencido"] { color: #ff7b72; }
+  .estado-srs[data-estado="hoy"] { color: #ffd479; }
+  .estado-srs[data-estado="proximo"] { color: #7fb0e8; }
+  .estado-srs[data-estado="mas-adelante"] { color: #9ee6b8; }
+  .estado-srs[data-estado="sin-empezar"] { color: var(--apagado); }
 
   .ficha-cuerpo {
     flex: 1 0 auto;
@@ -780,6 +834,67 @@
 
   @keyframes aparecer { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+  .cola-repaso {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #ffd479;
+  }
+  .botones-srs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .btn-srs {
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--linea2);
+    background: var(--panel2);
+    color: var(--texto);
+    transition: background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .btn-srs:active:not(:disabled) { transform: scale(.98); }
+  .btn-srs:disabled { opacity: .55; cursor: default; }
+  .btn-srs-5 {
+    background: rgba(158, 230, 184, .1);
+    border-color: rgba(158, 230, 184, .38);
+    color: #c8f5d8;
+  }
+  .btn-srs-5:hover:not(:disabled) {
+    background: rgba(158, 230, 184, .2);
+    border-color: #9ee6b8;
+    color: var(--texto);
+  }
+  .btn-srs-3 {
+    background: rgba(255, 212, 121, .1);
+    border-color: rgba(255, 212, 121, .38);
+    color: #ffe8b3;
+  }
+  .btn-srs-3:hover:not(:disabled) {
+    background: rgba(255, 212, 121, .2);
+    border-color: #ffd479;
+    color: var(--texto);
+  }
+  .btn-srs-1 {
+    background: rgba(255, 123, 114, .1);
+    border-color: rgba(255, 123, 114, .38);
+    color: #ffc5c0;
+  }
+  .btn-srs-1:hover:not(:disabled) {
+    background: rgba(255, 123, 114, .2);
+    border-color: #ff7b72;
+    color: var(--texto);
+  }
+  .confirmacion-srs {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #9ee6b8;
+    animation: aparecer .22s ease;
+  }
+
   .relacionados { display: flex; flex-wrap: wrap; gap: 8px; }
   .rel {
     background: rgba(255, 255, 255, .035);
@@ -858,6 +973,26 @@
     .panel button {
       min-height: 44px;
     }
+    .leyenda {
+      position: static;
+      padding: 4px 0 12px;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .leyenda-repaso {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+    }
+    .empezar-repaso {
+      min-height: 44px;
+      padding: 8px 16px;
+    }
+    .btn-srs {
+      padding: 10px 6px;
+      font-size: 12.5px;
+    }
     .escenario {
       height: auto;
       min-height: 360px;
@@ -922,7 +1057,7 @@
     <header class="cabecera">
       <div class="marca"><i></i> english · phrasal verbs</div>
       <h1>La nube de los <em>phrasal verbs</em></h1>
-      <p class="sub">El mismo repertorio, seis formas de mirarlo. Cambia el criterio para reagrupar los verbos y haz clic en cualquiera para ver su regla, ejemplos explicados y ejercicios de escritura libre.</p>
+      <p class="sub">El mismo repertorio, siete formas de mirarlo. Cambia el criterio para reagrupar los verbos y haz clic en cualquiera para ver su regla, ejemplos explicados y ejercicios de escritura libre.</p>
     </header>
 
     <div class="controles">
@@ -933,6 +1068,7 @@
         <button class="criterio" data-criterio="tema" aria-pressed="false">Contexto</button>
         <button class="criterio" data-criterio="sentido" aria-pressed="false">Literal / idiomático</button>
         <button class="criterio" data-criterio="nivel" aria-pressed="false">Nivel</button>
+        <button class="criterio" data-criterio="repaso" aria-pressed="false">Repaso</button>
       </div>
       <div class="derecha">
         <input id="buscar" class="buscar" type="search" placeholder="Buscar verbo…" aria-label="Buscar phrasal verb" autocomplete="off">
