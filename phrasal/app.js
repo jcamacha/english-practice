@@ -12,7 +12,23 @@
   const buscador = document.getElementById('buscar');
   const botonAzar = document.getElementById('azar');
   const anunciador = document.getElementById('anunciador');
+  const tooltipArista = document.getElementById('tooltip-arista');
+  const avisoArista = document.getElementById('aviso-arista');
+  const btnZoomIn = document.getElementById('zoom-in');
+  const btnZoomOut = document.getElementById('zoom-out');
+  const btnZoomReset = document.getElementById('zoom-reset');
+  const zoomLectura = document.getElementById('zoom-lectura');
+  const estadoZoom = document.getElementById('estado-zoom');
   const tabs = Array.from(document.querySelectorAll('.criterio'));
+
+  const ESCALA_MAX = 1.20;
+  const ZOOM_MIN = 0.7;
+  const ZOOM_MAX = 2.6;
+  const MAX_ARISTAS_NODO = 4;
+  const MAX_ARISTAS_TOTAL = 140;
+  const OPOSICIONES = [['on', 'off'], ['up', 'down'], ['in', 'out']];
+  const reduceMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const principal = document.querySelector('.principal');
 
   const CLAVE_PRACTICA = 'pv-nube-practica-v1';
   const CLAVE_SRS = 'pv-srs-v1';
@@ -76,7 +92,9 @@
     hoy: { nombre: 'Para hoy', color: '#ffd479' },
     proximo: { nombre: 'Próximos 7 días', color: '#7fb0e8' },
     'mas-adelante': { nombre: 'Más adelante', color: '#9ee6b8' },
-    'sin-empezar': { nombre: 'Sin empezar', color: '#8d97a3' }
+    'sin-empezar-a2': { nombre: 'Sin empezar · A2', color: '#8ec9b0' },
+    'sin-empezar-b1': { nombre: 'Sin empezar · B1', color: '#8da7c7' },
+    'sin-empezar-b2': { nombre: 'Sin empezar · B2', color: '#a89ac7' }
   };
 
   const CRITERIOS = {
@@ -109,8 +127,17 @@
       grupos: () => {
         const hoy = hoyLocal();
         const limite7 = sumarDias(hoy, 7);
-        const cubetas = { vencido: [], hoy: [], proximo: [], 'mas-adelante': [], 'sin-empezar': [] };
-        V.forEach(v => { cubetas[clasificarSrs(v.id, hoy, limite7)].push(v); });
+        const cubetas = {
+          vencido: [], hoy: [], proximo: [], 'mas-adelante': [],
+          'sin-empezar-a2': [], 'sin-empezar-b1': [], 'sin-empezar-b2': []
+        };
+        V.forEach(v => {
+          let clave = clasificarSrs(v.id, hoy, limite7);
+          if (clave === 'sin-empezar') {
+            clave = v.nivel === 1 ? 'sin-empezar-a2' : v.nivel === 2 ? 'sin-empezar-b1' : 'sin-empezar-b2';
+          }
+          cubetas[clave].push(v);
+        });
         return Object.keys(GRUPOS_REPASO)
           .map(k => ({ clave: k, nombre: GRUPOS_REPASO[k].nombre, color: GRUPOS_REPASO[k].color, items: cubetas[k] }))
           .filter(g => g.items.length);
@@ -137,15 +164,61 @@
   }
 
   const estado = { criterio: 'gramatica', consulta: '', abierto: null, ultimoFoco: null, enRepaso: false, timerAvance: null, resumenBase: '' };
+  const vista = {
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    fitLeft: 0,
+    fitRight: 0,
+    fitTop: 0,
+    fitBottom: 0,
+    W: 0,
+    H: 0,
+    esLista: false,
+    arrastrando: false,
+    ignorarClickHasta: 0,
+    timerAnuncioZoom: null,
+    timerAvisoArista: null,
+    aristaSeleccionada: null
+  };
+
+  function reduceMovimiento() {
+    return Boolean(reduceMotionMQ && reduceMotionMQ.matches);
+  }
+
+  function hashId(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function profundidadDe(id) {
+    return (hashId(id) % 10001) / 10000;
+  }
 
   /* ---------- medida y colocación ---------- */
 
   const lienzo = document.createElement('canvas').getContext('2d');
-  const TAM = { 1: 14, 2: 18, 3: 22 };
+  const TAM = { 1: 12.5, 2: 14, 3: 15.5 };
 
-  function medirTexto(texto, fs) {
-    lienzo.font = `600 ${fs}px Manrope, "Segoe UI", system-ui, sans-serif`;
+  function medirTexto(texto, fs, peso) {
+    lienzo.font = `${peso || 600} ${fs}px Manrope, "Segoe UI", system-ui, sans-serif`;
     return lienzo.measureText(texto).width;
+  }
+
+  function tamanoMaximoNodo(v, fs) {
+    const peso = v.peso === 3 ? 700 : 600;
+    const w0 = Math.ceil(medirTexto(v.pv, fs, peso) * 1.04 + 26);
+    const h0 = Math.ceil(fs * 1.25 + 14);
+    return {
+      w0,
+      h0,
+      w: Math.ceil(w0 * ESCALA_MAX),
+      h: Math.ceil(h0 * ESCALA_MAX)
+    };
   }
 
   function centrosDe(grupos, W, H) {
@@ -153,8 +226,12 @@
     const cx = W / 2, cy = H / 2;
     if (k === 1) return [[cx, cy]];
     if (k === 2) return [[cx - W * 0.25, cy], [cx + W * 0.25, cy]];
-    if (k === 3) return [[cx, cy - H * 0.23], [cx - W * 0.27, cy + H * 0.2], [cx + W * 0.27, cy + H * 0.2]];
-    if (k === 4) return [[cx - W * 0.25, cy - H * 0.23], [cx + W * 0.25, cy - H * 0.23], [cx - W * 0.25, cy + H * 0.23], [cx + W * 0.25, cy + H * 0.23]];
+    if (k === 3) return [[cx, cy - H * 0.22], [cx - W * 0.27, cy + H * 0.2], [cx + W * 0.27, cy + H * 0.2]];
+    const minLen = Math.min(...grupos.map(g => g.items.length));
+    const maxLen = Math.max(...grupos.map(g => g.items.length));
+    if (k === 4 && maxLen <= minLen * 4) {
+      return [[cx - W * 0.25, cy - H * 0.22], [cx + W * 0.25, cy - H * 0.22], [cx - W * 0.25, cy + H * 0.22], [cx + W * 0.25, cy + H * 0.22]];
+    }
 
     // Anillo con sectores proporcionales al tamaño: los grupos grandes necesitan
     // más arco, y su región se extiende hacia fuera del anillo.
@@ -181,23 +258,41 @@
   }
 
   function intentarColocar(v, fs, gi, semilla, centros, ocupados, W, H, estricto, margen) {
-    const w = medirTexto(v.pv, fs) + 29;
-    const h = fs * 1.15 + 17;
+    const { w0, h0, w, h } = tamanoMaximoNodo(v, fs);
     const [cx0, cy0] = centros[gi];
     for (let i = 0; i < 3600; i++) {
       const t = i + semilla * 17 + gi * 5;
       const ang = t * 0.46;
-      const rad = 8 * Math.sqrt(t);
-      const x = cx0 + Math.cos(ang) * rad * 1.3 + Math.sin(t * 12.9898) * 5;
-      const y = cy0 + Math.sin(ang) * rad + Math.cos(t * 78.233) * 4;
-      if (x - w / 2 < 12 || x + w / 2 > W - 12 || y - h / 2 < 12 || y + h / 2 > H - 12) continue;
+      const rad = 7 * Math.sqrt(t);
+      const x = cx0 + Math.cos(ang) * rad * 1.35 + Math.sin(t * 12.9898) * 4;
+      const y = cy0 + Math.sin(ang) * rad + Math.cos(t * 78.233) * 3;
+      if (x - w / 2 < 14 || x + w / 2 > W - 14 || y - h / 2 < 30 || y + h / 2 > H - 14) continue;
       let choca = false;
       for (const o of ocupados) {
-        if (Math.abs(o.x - x) < (o.w + w) / 2 + 14 && Math.abs(o.y - y) < (o.h + h) / 2 + 15) { choca = true; break; }
+        if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
       }
       if (choca) continue;
       if (estricto && !esDelGrupo(x, y, gi, centros, margen)) continue;
-      return { x, y, w, h };
+      return { x, y, w, h, w0, h0 };
+    }
+    if (!estricto) {
+      let mejor = null;
+      let mejorD = Infinity;
+      for (let y = Math.ceil(30 + h / 2); y <= H - 14 - h / 2; y += 10) {
+        for (let x = Math.ceil(14 + w / 2); x <= W - 14 - w / 2; x += 14) {
+          const d = (x - cx0) ** 2 + (y - cy0) ** 2;
+          if (d >= mejorD) continue;
+          let choca = false;
+          for (const o of ocupados) {
+            if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
+          }
+          if (!choca) {
+            mejor = { x, y, w, h, w0, h0 };
+            mejorD = d;
+          }
+        }
+      }
+      if (mejor) return mejor;
     }
     return null;
   }
@@ -210,17 +305,26 @@
     let fallos = 0;
 
     grupos.forEach((grupo, gi) => {
-      const items = grupo.items.slice().sort((a, b) => (b.peso - a.peso) || (a.pv.length - b.pv.length));
+      const items = grupo.items.slice().sort((a, b) => (b.peso - a.peso) || (a.pv.length - b.pv.length) || a.id.localeCompare(b.id));
       items.forEach((v, vi) => {
-        let fs = Math.round(TAM[v.peso] * escalaFuente);
+        let fs = Math.max(12, +(TAM[v.peso] * escalaFuente).toFixed(1));
         let caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
-        if (!caja) { fs = Math.round(fs * 0.86); caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen); }
+        if (!caja) {
+          fs = Math.max(12, +(fs * 0.90).toFixed(1));
+          caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
+        }
         if (!caja) caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, false, 0);
         if (!caja) {
-          caja = { x: centros[gi][0], y: centros[gi][1], w: medirTexto(v.pv, fs) + 29, h: fs * 1.15 + 17 };
+          const dim = tamanoMaximoNodo(v, fs);
+          caja = { x: centros[gi][0], y: centros[gi][1], w: dim.w, h: dim.h, w0: dim.w0, h0: dim.h0 };
           fallos++;
         }
-        caja.fs = fs; caja.v = v; caja.gi = gi;
+        const z = profundidadDe(v.id);
+        caja.fs = fs;
+        caja.v = v;
+        caja.gi = gi;
+        caja.z = z;
+        caja.escalaZ = 0.78 + 0.42 * z;
         ocupados.push(caja);
         colocados.push(caja);
         const c = cajas[gi];
@@ -229,7 +333,7 @@
       });
     });
 
-    return { centros, ocupados, colocados, cajas, fallos };
+    return { centros, ocupados, colocados, cajas, fallos, packW: W, packH: H };
   }
 
   function crearNodo(v) {
@@ -239,8 +343,434 @@
     el.dataset.id = v.id;
     el.innerHTML = `<span>${v.pv}</span>`;
     el.setAttribute('aria-label', `${v.pv}: ${v.es}`);
-    el.addEventListener('click', () => abrir(v.id));
+    el.addEventListener('click', () => {
+      if (Date.now() < vista.ignorarClickHasta) return;
+      abrir(v.id);
+    });
+    el.addEventListener('mouseenter', () => resaltarAristasDeNodo(v.id));
+    el.addEventListener('mouseleave', () => resaltarAristasDeNodo(estado.abierto || null));
+    el.addEventListener('focus', () => resaltarAristasDeNodo(v.id));
+    el.addEventListener('blur', () => resaltarAristasDeNodo(estado.abierto || null));
     return el;
+  }
+
+  /* ---------- aristas didácticas ---------- */
+
+  function construirAristas(colocados, grupos, packW, packH) {
+    const candidatos = [];
+    for (let i = 0; i < colocados.length; i++) {
+      for (let j = i + 1; j < colocados.length; j++) {
+        const a = colocados[i];
+        const b = colocados[j];
+        let tipo = null;
+        let tooltip = '';
+        if (a.v.base === b.v.base) {
+          for (const par of OPOSICIONES) {
+            if ((a.v.parte === par[0] && b.v.parte === par[1]) || (a.v.parte === par[1] && b.v.parte === par[0])) {
+              tipo = 'oposicion';
+              tooltip = `partículas opuestas: ${par[0]} / ${par[1]}`;
+              break;
+            }
+          }
+          if (!tipo) {
+            tipo = 'base';
+            tooltip = `mismo verbo base: ${a.v.base}`;
+          }
+        } else if (a.v.parte === b.v.parte) {
+          tipo = 'particula';
+          tooltip = `misma partícula: ${a.v.parte}`;
+        }
+        if (!tipo) continue;
+
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const clave = a.v.id < b.v.id ? `${a.v.id}|${b.v.id}` : `${b.v.id}|${a.v.id}`;
+        candidatos.push({
+          a,
+          b,
+          tipo,
+          tooltip,
+          dist,
+          clave,
+          color: grupos[a.gi] ? grupos[a.gi].color : '#8fb8ff'
+        });
+      }
+    }
+
+    const prioridad = { oposicion: 0, base: 1, particula: 2 };
+    candidatos.sort((x, y) => (prioridad[x.tipo] - prioridad[y.tipo]) || (x.dist - y.dist) || x.clave.localeCompare(y.clave));
+
+    const grado = new Map();
+    const vistos = new Set();
+    let seleccionadas = [];
+
+    for (const c of candidatos) {
+      if (vistos.has(c.clave)) continue;
+      const da = grado.get(c.a.v.id) || 0;
+      const db = grado.get(c.b.v.id) || 0;
+      if (c.tipo === 'particula') {
+        if ((da >= 2 && db >= 2) || da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO) continue;
+      } else {
+        if (da >= MAX_ARISTAS_NODO || db >= MAX_ARISTAS_NODO) continue;
+      }
+      vistos.add(c.clave);
+      grado.set(c.a.v.id, da + 1);
+      grado.set(c.b.v.id, db + 1);
+      seleccionadas.push(c);
+    }
+
+    if (seleccionadas.length > MAX_ARISTAS_TOTAL) {
+      const diag = Math.hypot(packW || 1, packH || 1);
+      const largas = seleccionadas
+        .filter(e => e.tipo !== 'oposicion' && e.dist > diag * 0.78)
+        .sort((x, y) => y.dist - x.dist);
+      const descartar = new Set();
+      for (const e of largas) {
+        if (seleccionadas.length - descartar.size <= MAX_ARISTAS_TOTAL) break;
+        descartar.add(e.clave);
+      }
+      seleccionadas = seleccionadas.filter(e => !descartar.has(e.clave));
+
+      if (seleccionadas.length > MAX_ARISTAS_TOTAL) {
+        seleccionadas.sort((x, y) => (prioridad[x.tipo] - prioridad[y.tipo]) || (x.dist - y.dist) || x.clave.localeCompare(y.clave));
+        seleccionadas = seleccionadas.slice(0, MAX_ARISTAS_TOTAL);
+      }
+    }
+
+    window.__pvAristas = seleccionadas.length;
+    return seleccionadas;
+  }
+
+  function ocultarTooltipArista() {
+    if (!tooltipArista) return;
+    tooltipArista.hidden = true;
+    tooltipArista.textContent = '';
+  }
+
+  function mostrarTooltipArista(texto, clienteX, clienteY) {
+    if (!tooltipArista || vista.esLista) return;
+    const rect = escenario.getBoundingClientRect();
+    const left = Math.max(70, Math.min(rect.width - 70, clienteX - rect.left));
+    const top = Math.max(40, Math.min(rect.height - 16, clienteY - rect.top));
+    tooltipArista.textContent = texto;
+    tooltipArista.style.left = `${left}px`;
+    tooltipArista.style.top = `${top}px`;
+    tooltipArista.hidden = false;
+  }
+
+  function limpiarSeleccionArista() {
+    clearTimeout(vista.timerAvisoArista);
+    vista.timerAvisoArista = null;
+    vista.aristaSeleccionada = null;
+    nube.querySelectorAll('.nodo.extremo-arista').forEach(n => n.classList.remove('extremo-arista'));
+    nube.querySelectorAll('.arista.seleccionada').forEach(a => a.classList.remove('seleccionada'));
+    if (avisoArista) {
+      avisoArista.hidden = true;
+      avisoArista.textContent = '';
+    }
+  }
+
+  function seleccionarArista(arista, gEl) {
+    limpiarSeleccionArista();
+    vista.aristaSeleccionada = arista.clave;
+    if (gEl) gEl.classList.add('seleccionada');
+    const nodoA = nube.querySelector(`.nodo[data-id="${arista.a.v.id}"]`);
+    const nodoB = nube.querySelector(`.nodo[data-id="${arista.b.v.id}"]`);
+    if (nodoA) nodoA.classList.add('extremo-arista');
+    if (nodoB) nodoB.classList.add('extremo-arista');
+
+    const mensaje = `${arista.a.v.pv} ↔ ${arista.b.v.pv} · ${arista.tooltip}`;
+    if (avisoArista) {
+      avisoArista.textContent = mensaje;
+      avisoArista.hidden = false;
+    }
+    anunciar(mensaje);
+    vista.timerAvisoArista = setTimeout(() => {
+      limpiarSeleccionArista();
+    }, 3200);
+  }
+
+  function resaltarAristasDeNodo(id) {
+    const capa = nube.querySelector('.capa-aristas');
+    if (!capa) return;
+    const aristas = capa.querySelectorAll('.arista');
+    if (!id) {
+      capa.classList.remove('con-foco');
+      aristas.forEach(a => a.classList.remove('activa'));
+      return;
+    }
+    capa.classList.add('con-foco');
+    aristas.forEach(a => {
+      const conectado = a.dataset.a === id || a.dataset.b === id;
+      a.classList.toggle('activa', conectado);
+    });
+  }
+
+  function puntoBordeCapsula(caja, ux, uy) {
+    const rx = (caja.w0 * caja.escalaZ) / 2 + 1.5;
+    const ry = (caja.h0 * caja.escalaZ) / 2 + 1.5;
+    const denom = Math.hypot(ux / rx, uy / ry);
+    if (!denom) return [caja.x, caja.y];
+    const t = 1 / denom;
+    return [caja.x + ux * t, caja.y + uy * t];
+  }
+
+  function crearBlobNebula(grupo, gi, c) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const cx = (c.x1 + c.x2) / 2;
+    const cy = (c.y1 + c.y2) / 2;
+    const rx = Math.max(48, (c.x2 - c.x1) / 2 + 28);
+    const ry = Math.max(44, (c.y2 - c.y1) / 2 + 28);
+    const pad = Math.max(rx, ry) * 0.35 + 24;
+    const svgW = Math.ceil(rx * 2 + pad * 2);
+    const svgH = Math.ceil(ry * 2 + pad * 2);
+    const ocx = svgW / 2;
+    const ocy = svgH / 2;
+
+    const h = hashId(grupo.nombre);
+    const phi1 = ((h & 255) / 255) * Math.PI * 2;
+    const phi2 = (((h >>> 8) & 255) / 255) * Math.PI * 2;
+    const phi3 = (((h >>> 16) & 255) / 255) * Math.PI * 2;
+
+    const N = 36;
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const ang = (i / N) * Math.PI * 2;
+      const mod = 1 + 0.12 * Math.sin(2 * ang + phi1) + 0.08 * Math.sin(3 * ang + phi2) + 0.05 * Math.sin(5 * ang + phi3);
+      pts.push([ocx + Math.cos(ang) * rx * mod, ocy + Math.sin(ang) * ry * mod]);
+    }
+
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < N; i++) {
+      const p0 = pts[(i - 1 + N) % N];
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % N];
+      const p3 = pts[(i + 2) % N];
+      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    d += ' Z';
+
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'nebula');
+    svg.dataset.grupo = String(gi);
+    svg.setAttribute('width', String(svgW));
+    svg.setAttribute('height', String(svgH));
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = `${(cx - ocx).toFixed(1)}px`;
+    svg.style.top = `${(cy - ocy).toFixed(1)}px`;
+
+    const gradId = `neb-grad-${gi}`;
+    const defs = document.createElementNS(svgNS, 'defs');
+    const grad = document.createElementNS(svgNS, 'radialGradient');
+    grad.setAttribute('id', gradId);
+    grad.setAttribute('cx', '50%');
+    grad.setAttribute('cy', '50%');
+    grad.setAttribute('r', '50%');
+
+    const stops = [
+      ['0%', '0.14'],
+      ['62%', '0.10'],
+      ['100%', '0']
+    ];
+    for (const [offset, op] of stops) {
+      const s = document.createElementNS(svgNS, 'stop');
+      s.setAttribute('offset', offset);
+      s.setAttribute('stop-color', grupo.color);
+      s.setAttribute('stop-opacity', op);
+      grad.appendChild(s);
+    }
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', `url(#${gradId})`);
+    path.setAttribute('stroke', grupo.color);
+    path.setAttribute('stroke-opacity', '0.22');
+    path.setAttribute('stroke-width', '1');
+    svg.appendChild(path);
+
+    return svg;
+  }
+
+  function renderizarAristas(aristas, svgW, svgH, contenedor) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'capa-aristas');
+    svg.setAttribute('width', String(svgW));
+    svg.setAttribute('height', String(svgH));
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+    svg.setAttribute('aria-hidden', 'false');
+
+    aristas.forEach(arista => {
+      const x1 = arista.a.x;
+      const y1 = arista.a.y;
+      const x2 = arista.b.x;
+      const y2 = arista.b.y;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const signo = (hashId(arista.clave) & 1) ? 1 : -1;
+      const curv = Math.min(48, Math.max(14, len * 0.16)) * signo;
+      const cx = (x1 + x2) / 2 + nx * curv;
+      const cy = (y1 + y2) / 2 + ny * curv;
+
+      const [px1, py1] = puntoBordeCapsula(arista.a, cx - x1, cy - y1);
+      const [px2, py2] = puntoBordeCapsula(arista.b, cx - x2, cy - y2);
+
+      const g = document.createElementNS(svgNS, 'g');
+      g.setAttribute('class', `arista arista-${arista.tipo}`);
+      g.dataset.tipo = arista.tipo;
+      g.dataset.a = arista.a.v.id;
+      g.dataset.b = arista.b.v.id;
+      g.dataset.clave = arista.clave;
+      g.dataset.tooltip = arista.tooltip;
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', `${arista.tooltip}: ${arista.a.v.pv} y ${arista.b.v.pv}`);
+      g.style.setProperty('--c', arista.color);
+
+      const title = document.createElementNS(svgNS, 'title');
+      title.textContent = arista.tooltip;
+      g.appendChild(title);
+
+      if (arista.tipo === 'oposicion') {
+        const off = 2.2;
+        for (const s of [-off, off]) {
+          const path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('class', 'arista-trazo');
+          path.setAttribute('d', `M ${(px1 + nx * s).toFixed(1)} ${(py1 + ny * s).toFixed(1)} Q ${(cx + nx * s).toFixed(1)} ${(cy + ny * s).toFixed(1)} ${(px2 + nx * s).toFixed(1)} ${(py2 + ny * s).toFixed(1)}`);
+          g.appendChild(path);
+        }
+      } else {
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('class', 'arista-trazo');
+        path.setAttribute('d', `M ${px1.toFixed(1)} ${py1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${px2.toFixed(1)} ${py2.toFixed(1)}`);
+        g.appendChild(path);
+      }
+
+      for (const [ax, ay] of [[px1, py1], [px2, py2]]) {
+        const ancla = document.createElementNS(svgNS, 'circle');
+        ancla.setAttribute('class', 'arista-ancla');
+        ancla.setAttribute('cx', ax.toFixed(1));
+        ancla.setAttribute('cy', ay.toFixed(1));
+        ancla.setAttribute('r', '1.6');
+        g.appendChild(ancla);
+      }
+
+      g.addEventListener('mouseenter', e => mostrarTooltipArista(arista.tooltip, e.clientX, e.clientY));
+      g.addEventListener('mousemove', e => mostrarTooltipArista(arista.tooltip, e.clientX, e.clientY));
+      g.addEventListener('mouseleave', ocultarTooltipArista);
+      g.addEventListener('focus', () => {
+        const rect = g.getBoundingClientRect();
+        mostrarTooltipArista(arista.tooltip, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      });
+      g.addEventListener('blur', ocultarTooltipArista);
+      g.addEventListener('click', e => {
+        if (Date.now() < vista.ignorarClickHasta) return;
+        e.stopPropagation();
+        seleccionarArista(arista, g);
+      });
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          seleccionarArista(arista, g);
+        }
+      });
+
+      svg.appendChild(g);
+    });
+
+    (contenedor || nube).appendChild(svg);
+  }
+
+  /* ---------- zoom y paneo ---------- */
+
+  function actualizarControlesZoom() {
+    const pct = Math.round(vista.zoom * 100);
+    if (zoomLectura) zoomLectura.textContent = `${pct}%`;
+    if (btnZoomIn) btnZoomIn.disabled = vista.zoom >= ZOOM_MAX - 0.01;
+    if (btnZoomOut) btnZoomOut.disabled = vista.zoom <= ZOOM_MIN + 0.01;
+    escenario.classList.toggle('con-zoom', !vista.esLista && vista.zoom > 1.001);
+  }
+
+  function anunciarZoom(texto, inmediato) {
+    if (!estadoZoom) return;
+    clearTimeout(vista.timerAnuncioZoom);
+    const lanzar = () => {
+      estadoZoom.textContent = '';
+      setTimeout(() => { estadoZoom.textContent = texto; }, 16);
+    };
+    if (inmediato) lanzar();
+    else vista.timerAnuncioZoom = setTimeout(lanzar, 220);
+  }
+
+  function limitarVista() {
+    if (!vista.W || !vista.H) return;
+    const gw = (vista.fitRight - vista.fitLeft) * vista.zoom;
+    const gh = (vista.fitBottom - vista.fitTop) * vista.zoom;
+
+    let minPanX, maxPanX;
+    if (gw <= vista.W - 24) {
+      minPanX = 12 - vista.fitLeft * vista.zoom;
+      maxPanX = (vista.W - 12) - vista.fitRight * vista.zoom;
+    } else {
+      minPanX = (vista.W - 48) - vista.fitRight * vista.zoom;
+      maxPanX = 48 - vista.fitLeft * vista.zoom;
+    }
+
+    let minPanY, maxPanY;
+    if (gh <= vista.H - 24) {
+      minPanY = 12 - vista.fitTop * vista.zoom;
+      maxPanY = (vista.H - 12) - vista.fitBottom * vista.zoom;
+    } else {
+      minPanY = (vista.H - 48) - vista.fitBottom * vista.zoom;
+      maxPanY = 48 - vista.fitTop * vista.zoom;
+    }
+
+    vista.panX = Math.max(minPanX, Math.min(maxPanX, vista.panX));
+    vista.panY = Math.max(minPanY, Math.min(maxPanY, vista.panY));
+  }
+
+  function aplicarTransformNube() {
+    if (vista.esLista) {
+      nube.style.transform = 'none';
+      return;
+    }
+    if (vista.zoom === 1 && Math.abs(vista.panX) < 0.01 && Math.abs(vista.panY) < 0.01) {
+      nube.style.transform = 'translate(0, 0) scale(1)';
+    } else {
+      nube.style.transform = `translate(${vista.panX.toFixed(2)}px, ${vista.panY.toFixed(2)}px) scale(${vista.zoom.toFixed(4)})`;
+    }
+    actualizarControlesZoom();
+  }
+
+  function hacerZoomEn(nuevoZoom, cx, cy, opciones) {
+    if (vista.esLista) return;
+    const z2 = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nuevoZoom));
+    if (Math.abs(z2 - vista.zoom) < 0.0005) return;
+    const ratio = z2 / vista.zoom;
+    vista.panX = cx * (1 - ratio) + ratio * vista.panX;
+    vista.panY = cy * (1 - ratio) + ratio * vista.panY;
+    vista.zoom = z2;
+    limitarVista();
+    aplicarTransformNube();
+    anunciarZoom(`Zoom al ${Math.round(vista.zoom * 100)}%`, Boolean(opciones && opciones.anunciarAhora));
+  }
+
+  function restablecerZoom() {
+    if (vista.esLista) return;
+    vista.zoom = 1;
+    vista.panX = 0;
+    vista.panY = 0;
+    aplicarTransformNube();
+    anunciarZoom('Zoom restablecido al 100%', true);
   }
 
   function renderizarBarraRepaso(leyenda) {
@@ -271,9 +801,22 @@
   }
 
   function disponerLista(grupos) {
+    vista.esLista = true;
+    vista.zoom = 1;
+    vista.panX = 0;
+    vista.panY = 0;
+    if (principal) principal.classList.add('modo-lista');
+    escenario.classList.add('modo-lista');
+    escenario.classList.remove('con-zoom', 'arrastrando');
     nube.classList.add('lista');
     nube.style.transform = 'none';
-    nube.querySelectorAll('.halo, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
+    nube.style.removeProperty('--mx');
+    nube.style.removeProperty('--my');
+    ocultarTooltipArista();
+    limpiarSeleccionArista();
+    const nodosPrevios = Array.from(nube.querySelectorAll('.nodo'));
+    nube.querySelectorAll('.escena-grafo, .nebula, .capa-aristas, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
+    const porId = new Map(nodosPrevios.map(el => [el.dataset.id, el]));
     const leyenda = document.getElementById('leyenda');
     if (leyenda) {
       leyenda.innerHTML = '';
@@ -289,24 +832,36 @@
       fila.querySelector('i').style.background = g.color;
       const cont = fila.querySelector('.chips');
       g.items.slice().sort((a, b) => a.pv.localeCompare(b.pv)).forEach(v => {
-        const el = nube.querySelector(`.nodo[data-id="${v.id}"]`) || crearNodo(v);
+        const el = porId.get(v.id) || crearNodo(v);
         el.style.setProperty('--c', g.color);
         el.dataset.grupo = String(gi);
         el.dataset.peso = String(v.peso);
         el.style.fontSize = '';
         el.style.opacity = '';
-        el.classList.remove('apagado', 'foco');
+        el.style.removeProperty('--x');
+        el.style.removeProperty('--y');
+        el.style.removeProperty('--z');
+        el.style.removeProperty('--zi');
+        el.style.removeProperty('--escala-z');
+        el.style.removeProperty('--opacidad-z');
+        el.style.removeProperty('--sat-z');
+        el.style.removeProperty('--bg-a');
+        el.style.removeProperty('--bd-a');
+        el.style.removeProperty('--glow-z');
+        el.classList.remove('apagado', 'foco', 'extremo-arista');
+        el.classList.toggle('activo', estado.abierto === v.id);
         cont.appendChild(el);
         usados.add(v.id);
       });
       nube.appendChild(fila);
     });
 
-    nube.querySelectorAll('.nodo').forEach(el => {
-      if (!usados.has(el.dataset.id)) el.remove();
+    porId.forEach((el, id) => {
+      if (!usados.has(id)) el.remove();
     });
 
     window.__pvFallos = 0;
+    window.__pvAristas = 0;
     actualizarResumenBase(grupos);
     aplicarFiltro();
   }
@@ -319,48 +874,62 @@
     const criterio = CRITERIOS[estado.criterio];
     const grupos = criterio.grupos().filter(g => g.items.length);
 
-    // En pantallas estrechas una nube de 52 etiquetas no se lee: se agrupa en lista.
+    // En pantallas estrechas una nube de 72 etiquetas no se lee: se agrupa en lista.
     if (W < 640) { disponerLista(grupos); return; }
+    vista.esLista = false;
+    vista.zoom = 1;
+    vista.panX = 0;
+    vista.panY = 0;
+    if (principal) principal.classList.remove('modo-lista');
+    escenario.classList.remove('modo-lista');
     nube.classList.remove('lista');
     nube.querySelectorAll('.grupo-fila').forEach(el => el.remove());
+    ocultarTooltipArista();
+    limpiarSeleccionArista();
 
-    const escalaFuente = W < 720 ? 0.86 : 1;
-    const margen = grupos.length <= 4 ? 14 : grupos.length > 8 ? 10 : 18;
+    let escenaGrafo = nube.querySelector('.escena-grafo');
+    if (!escenaGrafo) {
+      escenaGrafo = document.createElement('div');
+      escenaGrafo.className = 'escena-grafo';
+      nube.appendChild(escenaGrafo);
+    }
+
+    const escalaFuente = W < 720 ? 0.88 : 1;
+    const margen = grupos.length <= 4 ? 10 : grupos.length > 8 ? 6 : 12;
 
     // Si el área no da para todos los verbos sin encimarse, se empaqueta en un
     // lienzo virtual más grande y luego se encoge: nunca se superponen las píldoras.
     let pack = null;
-    for (const factor of [1, 1.34, 1.8, 2.35]) {
+    for (const factor of [1, 1.25, 1.55, 1.9, 2.35, 3.0]) {
       const intento = empaquetar(grupos, Math.round(W * factor), Math.round(H * factor), escalaFuente, margen);
       if (!pack || intento.fallos < pack.fallos) pack = intento;
       if (intento.fallos === 0) break;
     }
-    const { colocados, cajas } = pack;
+    const { colocados, cajas, packW, packH } = pack;
     window.__pvFallos = pack.fallos;
 
-
-    // halos y etiquetas de grupo: hacen legible cada racimo por separado
-    nube.querySelectorAll('.halo, .etiqueta-grupo').forEach(el => el.remove());
+    // regiones de color orgánicas (nebulas), capa SVG de aristas y etiquetas sin caja
+    escenaGrafo.querySelectorAll('.nebula, .capa-aristas, .etiqueta-grupo').forEach(el => el.remove());
     grupos.forEach((grupo, gi) => {
       const c = cajas[gi];
       if (c.x1 === Infinity) return;
-      const halo = document.createElement('div');
-      halo.className = 'halo';
-      halo.style.background = `radial-gradient(closest-side, ${grupo.color}30, ${grupo.color}0a 62%, transparent 100%)`;
-      halo.style.left = ((c.x1 + c.x2) / 2) + 'px';
-      halo.style.top = ((c.y1 + c.y2) / 2) + 'px';
-      halo.style.width = (c.x2 - c.x1 + 90) + 'px';
-      halo.style.height = (c.y2 - c.y1 + 90) + 'px';
-      nube.appendChild(halo);
+      escenaGrafo.appendChild(crearBlobNebula(grupo, gi, c));
+    });
 
+    const aristas = construirAristas(colocados, grupos, packW, packH);
+    renderizarAristas(aristas, Math.max(W, packW), Math.max(H, packH), escenaGrafo);
+
+    grupos.forEach((grupo, gi) => {
+      const c = cajas[gi];
+      if (c.x1 === Infinity) return;
       const etiqueta = document.createElement('div');
       etiqueta.className = 'etiqueta-grupo';
       etiqueta.dataset.grupo = String(gi);
       etiqueta.style.setProperty('--c', grupo.color);
-      etiqueta.style.left = ((c.x1 + c.x2) / 2) + 'px';
-      etiqueta.style.top = (c.y1 - 12) + 'px';
+      etiqueta.style.left = `${((c.x1 + c.x2) / 2).toFixed(1)}px`;
+      etiqueta.style.top = `${(c.y1 - 18).toFixed(1)}px`;
       etiqueta.textContent = grupo.nombre;
-      nube.appendChild(etiqueta);
+      escenaGrafo.appendChild(etiqueta);
     });
 
     const ids = new Set(colocados.map(c => c.v.id));
@@ -379,17 +948,47 @@
         el = crearNodo(v);
         el.style.opacity = '0';
       }
-      nube.appendChild(el);
+      escenaGrafo.appendChild(el);
+
+      const z = caja.z;
+      const escalaZ = caja.escalaZ;
+      const opacidadZ = 0.78 + 0.22 * z;
+      const satPct = Math.round(72 + z * 28);
+      const bgPct = Math.round(7 + z * 13);
+      const bdPct = Math.round(26 + z * 30);
+      const shadowY = (2 + z * 14).toFixed(1);
+      const shadowBlur = (6 + z * 22).toFixed(1);
+      const shadowAlpha = (0.35 + z * 0.42).toFixed(2);
+      const glowBlur = (4 + z * 18).toFixed(1);
+      const glowAlpha = Math.round(10 + z * 34);
       const color = grupos[caja.gi].color;
+
       el.dataset.grupo = String(caja.gi);
       el.dataset.peso = String(v.peso);
+      el.dataset.z = z.toFixed(3);
       el.style.setProperty('--c', color);
+      el.style.setProperty('--x', `${caja.x.toFixed(2)}px`);
+      el.style.setProperty('--y', `${caja.y.toFixed(2)}px`);
+      el.style.setProperty('--z', z.toFixed(4));
+      el.style.setProperty('--zi', String(2 + Math.round(z * 3)));
+      el.style.setProperty('--escala-z', escalaZ.toFixed(4));
+      el.style.setProperty('--opacidad-z', opacidadZ.toFixed(3));
+      el.style.setProperty('--sat-z', `${satPct}%`);
+      el.style.setProperty('--bg-a', `${bgPct}%`);
+      el.style.setProperty('--bd-a', `${bdPct}%`);
+      el.style.setProperty('--glow-z', `0 ${shadowY}px ${shadowBlur}px -2px rgba(0, 0, 0, ${shadowAlpha}), 0 0 ${glowBlur}px 0px color-mix(in srgb, var(--c) ${glowAlpha}%, transparent)`);
       el.style.fontSize = caja.fs + 'px';
-      el.style.transform = `translate3d(${caja.x}px, ${caja.y}px, 0) translate(-50%, -50%)`;
+      el.style.transform = '';
+      el.classList.toggle('activo', estado.abierto === v.id);
+
       if (nuevo) {
         setTimeout(() => { el.style.opacity = ''; el.classList.add('dentro'); }, 30 + i * 8);
+      } else {
+        el.style.opacity = '';
       }
     });
+
+    if (estado.abierto) resaltarAristasDeNodo(estado.abierto);
 
     // leyenda de grupos (fuera del lienzo, para no tapar ningún verbo)
     const leyenda = document.getElementById('leyenda');
@@ -412,7 +1011,7 @@
 
     if (estado.criterio === 'repaso') renderizarBarraRepaso(leyenda);
 
-    // encajar todo en el escenario (nodos y etiquetas de grupo)
+    // encajar escena interna si fue necesario un factor > 1; en escritorio estándar queda en 1
     if (colocados.length) {
       let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
       colocados.forEach(c => {
@@ -423,18 +1022,35 @@
         const c = cajas[gi];
         if (c.x1 === Infinity) return;
         const cx = (c.x1 + c.x2) / 2;
-        const lw = medirTexto(grupo.nombre, 10) + 28;
-        x1 = Math.min(x1, cx - lw / 2);
-        x2 = Math.max(x2, cx + lw / 2);
-        y1 = Math.min(y1, c.y1 - 24);
+        const lw = medirTexto(grupo.nombre, 11) + 16;
+        x1 = Math.min(x1, c.x1 - 24, cx - lw / 2);
+        x2 = Math.max(x2, c.x2 + 24, cx + lw / 2);
+        y1 = Math.min(y1, c.y1 - 30);
+        y2 = Math.max(y2, c.y2 + 24);
       });
       const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
-      const s = Math.min(1, (W - 26) / ancho, (H - 26) / alto);
-      const ox = W / 2 - s * (x1 + ancho / 2);
-      const oy = H / 2 - s * (y1 + alto / 2);
-      nube.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
+      const fitScale = Math.min(1, (W - 28) / ancho, (H - 28) / alto);
+      const fitOx = fitScale < 1 ? (W / 2 - fitScale * (x1 + ancho / 2)) : 0;
+      const fitOy = fitScale < 1 ? (H / 2 - fitScale * (y1 + alto / 2)) : 0;
+      escenaGrafo.style.transform = fitScale < 1
+        ? `translate(${fitOx.toFixed(2)}px, ${fitOy.toFixed(2)}px) scale(${fitScale.toFixed(4)})`
+        : 'none';
+      vista.fitLeft = fitOx + x1 * fitScale;
+      vista.fitRight = fitOx + x2 * fitScale;
+      vista.fitTop = fitOy + y1 * fitScale;
+      vista.fitBottom = fitOy + y2 * fitScale;
+      vista.W = W;
+      vista.H = H;
+      aplicarTransformNube();
     } else {
-      nube.style.transform = 'none';
+      escenaGrafo.style.transform = 'none';
+      vista.fitLeft = 0;
+      vista.fitRight = W;
+      vista.fitTop = 0;
+      vista.fitBottom = H;
+      vista.W = W;
+      vista.H = H;
+      aplicarTransformNube();
     }
 
     actualizarResumenBase(grupos);
@@ -446,11 +1062,19 @@
   function aplicarFiltro() {
     const q = estado.consulta.trim().toLowerCase();
     let visibles = 0;
+    const visiblesSet = new Set();
     nube.querySelectorAll('.nodo').forEach(el => {
       const v = V.find(x => x.id === el.dataset.id);
       const coincide = !q || v.pv.includes(q) || v.es.toLowerCase().includes(q) || v.parte.includes(q);
       el.classList.toggle('apagado', !coincide);
-      if (coincide) visibles++;
+      if (coincide) {
+        visibles++;
+        visiblesSet.add(v.id);
+      }
+    });
+    nube.querySelectorAll('.arista').forEach(a => {
+      const visible = !q || (visiblesSet.has(a.dataset.a) && visiblesSet.has(a.dataset.b));
+      a.classList.toggle('apagada', !visible);
     });
     if (q) resumen.textContent = `${visibles} de ${V.length} verbos · “${estado.consulta.trim()}”`;
     else resumen.textContent = estado.resumenBase;
@@ -460,21 +1084,36 @@
   function enfocarGrupo(gi) {
     const nodos = nube.querySelectorAll('.nodo');
     const etiquetas = nube.querySelectorAll('.etiqueta-grupo');
+    const nebulas = nube.querySelectorAll('.nebula');
+    const aristas = nube.querySelectorAll('.arista');
     if (gi === null) {
       nodos.forEach(el => el.classList.remove('foco'));
       etiquetas.forEach(el => el.classList.remove('foco', 'apagado'));
+      nebulas.forEach(el => el.classList.remove('foco', 'apagado'));
+      aristas.forEach(el => el.classList.remove('apagada'));
       aplicarFiltro();
       return;
     }
+    const delGrupo = new Set();
     nodos.forEach(el => {
       const propio = Number(el.dataset.grupo) === gi;
       el.classList.toggle('foco', propio);
       el.classList.toggle('apagado', !propio);
+      if (propio) delGrupo.add(el.dataset.id);
     });
     etiquetas.forEach(el => {
       const propio = Number(el.dataset.grupo) === gi;
       el.classList.toggle('foco', propio);
       el.classList.toggle('apagado', !propio);
+    });
+    nebulas.forEach(el => {
+      const propio = Number(el.dataset.grupo) === gi;
+      el.classList.toggle('foco', propio);
+      el.classList.toggle('apagado', !propio);
+    });
+    aristas.forEach(el => {
+      const toca = delGrupo.has(el.dataset.a) || delGrupo.has(el.dataset.b);
+      el.classList.toggle('apagada', !toca);
     });
   }
 
@@ -663,6 +1302,7 @@
           <span>Esc cierra la ficha</span>
         </div>
       </div>
+      <div class="ficha-sombra-scroll" aria-hidden="true"></div>
       <div class="ficha-barra-movil">
         <button type="button" class="azar-ficha azar-movil">Otro al azar</button>
         <button type="button" class="cerrar-movil">Cerrar ficha</button>
@@ -674,6 +1314,14 @@
     panel.scrollTop = 0;
     const cuerpo = panel.querySelector('.ficha-cuerpo');
     if (cuerpo) cuerpo.scrollTop = 0;
+
+    nube.querySelectorAll('.nodo.activo').forEach(n => n.classList.remove('activo'));
+    const nodoActivo = nube.querySelector(`.nodo[data-id="${id}"]`);
+    if (nodoActivo) nodoActivo.classList.add('activo');
+    resaltarAristasDeNodo(id);
+
+    actualizarSombraScroll();
+    requestAnimationFrame(actualizarSombraScroll);
 
     document.getElementById('cerrar').addEventListener('click', cerrar);
     const cerrarMovil = panel.querySelector('.cerrar-movil');
@@ -835,12 +1483,22 @@
     setTimeout(() => panel.querySelector('.cerrar').focus(), 60);
   }
 
+  function actualizarSombraScroll() {
+    const sombra = panel.querySelector('.ficha-sombra-scroll');
+    if (!sombra) return;
+    const sinDesbordar = panel.scrollHeight <= panel.clientHeight + 6;
+    const alFinal = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 8;
+    sombra.classList.toggle('oculta', sinDesbordar || alFinal);
+  }
+
   function cerrar() {
     clearTimeout(estado.timerAvance);
     estado.timerAvance = null;
     estado.enRepaso = false;
     if (!estado.abierto) return;
     estado.abierto = null;
+    nube.querySelectorAll('.nodo.activo').forEach(n => n.classList.remove('activo'));
+    resaltarAristasDeNodo(null);
     panel.classList.remove('abierta');
     velo.classList.remove('visible');
     document.body.classList.remove('con-ficha');
@@ -1004,9 +1662,128 @@
   botonAzar.addEventListener('click', aleatorio);
 
   velo.addEventListener('click', cerrar);
+  panel.addEventListener('scroll', actualizarSombraScroll, { passive: true });
+
+  /* ---------- zoom, paneo y parallax en escenario ---------- */
+
+  let parallaxRaf = null;
+  let parallaxX = 0;
+  let parallaxY = 0;
+
+  function manejarWheel(e) {
+    if (vista.esLista || estado.abierto) return;
+    e.preventDefault();
+    const rect = escenario.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    // deltaY < 0 (rueda hacia arriba) acerca (> 1); deltaY > 0 (abajo) aleja (< 1)
+    const factor = Math.exp(-e.deltaY * 0.0016);
+    hacerZoomEn(vista.zoom * factor, cx, cy, { interactivo: true, anunciarAhora: false });
+  }
+
+  function manejarDblClick(e) {
+    if (vista.esLista || estado.abierto) return;
+    if (e.target && e.target.closest && e.target.closest('.controles-zoom')) return;
+    restablecerZoom();
+  }
+
+  escenario.addEventListener('wheel', manejarWheel, { passive: false });
+  nube.addEventListener('wheel', e => { if (!e.bubbles) manejarWheel(e); }, { passive: false });
+
+  escenario.addEventListener('dblclick', manejarDblClick);
+  nube.addEventListener('dblclick', e => { if (!e.bubbles) manejarDblClick(e); });
+
+  escenario.addEventListener('click', e => {
+    if (!e.target.closest('.arista')) limpiarSeleccionArista();
+  });
+
+  escenario.addEventListener('pointerdown', e => {
+    if (vista.esLista || estado.abierto) return;
+    if (e.button !== 0 || vista.zoom <= 1.001) return;
+    if (e.target.closest('.controles-zoom')) return;
+
+    const inicioX = e.clientX;
+    const inicioY = e.clientY;
+    const panInicioX = vista.panX;
+    const panInicioY = vista.panY;
+    let movido = false;
+
+    const alMover = ev => {
+      const dx = ev.clientX - inicioX;
+      const dy = ev.clientY - inicioY;
+      if (!movido && Math.hypot(dx, dy) < 5) return;
+      if (!movido) {
+        movido = true;
+        vista.arrastrando = true;
+        escenario.classList.add('arrastrando');
+        ocultarTooltipArista();
+      }
+      vista.panX = panInicioX + dx;
+      vista.panY = panInicioY + dy;
+      limitarVista();
+      aplicarTransformNube();
+    };
+
+    const alSoltar = () => {
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('pointercancel', alSoltar);
+      if (movido) {
+        vista.arrastrando = false;
+        vista.ignorarClickHasta = Date.now() + 180;
+        escenario.classList.remove('arrastrando');
+      }
+    };
+
+    window.addEventListener('pointermove', alMover);
+    window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('pointercancel', alSoltar);
+  });
+
+  escenario.addEventListener('pointermove', e => {
+    if (vista.esLista || vista.arrastrando || estado.abierto || reduceMovimiento()) return;
+    const rect = escenario.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    parallaxX = Math.max(-6, Math.min(6, -nx * 6));
+    parallaxY = Math.max(-6, Math.min(6, -ny * 6));
+    if (parallaxRaf) return;
+    parallaxRaf = requestAnimationFrame(() => {
+      parallaxRaf = null;
+      nube.style.setProperty('--mx', `${parallaxX.toFixed(2)}px`);
+      nube.style.setProperty('--my', `${parallaxY.toFixed(2)}px`);
+    });
+  });
+
+  escenario.addEventListener('pointerleave', () => {
+    if (parallaxRaf) {
+      cancelAnimationFrame(parallaxRaf);
+      parallaxRaf = null;
+    }
+    nube.style.setProperty('--mx', '0px');
+    nube.style.setProperty('--my', '0px');
+  });
+
+  if (btnZoomIn) {
+    btnZoomIn.addEventListener('click', () => {
+      hacerZoomEn(vista.zoom * 1.25, vista.W / 2, vista.H / 2, { interactivo: false, anunciarAhora: true });
+    });
+  }
+  if (btnZoomOut) {
+    btnZoomOut.addEventListener('click', () => {
+      hacerZoomEn(vista.zoom / 1.25, vista.W / 2, vista.H / 2, { interactivo: false, anunciarAhora: true });
+    });
+  }
+  if (btnZoomReset) {
+    btnZoomReset.addEventListener('click', restablecerZoom);
+  }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && estado.abierto) cerrar();
+    if (e.key === 'Escape') {
+      if (estado.abierto) cerrar();
+      else if (vista.aristaSeleccionada) limpiarSeleccionArista();
+    }
     const activo = document.activeElement;
     const editando = activo && (activo.tagName === 'INPUT' || activo.tagName === 'TEXTAREA' || activo.isContentEditable);
     if (e.key === '/' && !editando) {

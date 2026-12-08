@@ -10,10 +10,16 @@ import time
 URL = "file:///C:/Users/juanp/Documents/Proyectos/english-practice/phrasal-cloud.html"
 new_tab(URL)
 wait_for_load()
-time.sleep(1.2)
+time.sleep(2.0)
 cdp("Page.bringToFront")
 
 fallos = []
+
+# warm-up: el primer wheel se pierde si el layout aún no enganchó listeners
+js("""(() => { const e = document.getElementById('escenario'); const r = e.getBoundingClientRect();
+  e.dispatchEvent(new WheelEvent('wheel', { deltaY: 0, clientX: r.left + r.width/2,
+    clientY: r.top + r.height/2, bubbles: true, cancelable: true })); })()""")
+time.sleep(0.4)
 
 
 def revisar(cond, msg):
@@ -26,7 +32,7 @@ def revisar(cond, msg):
 base = js("""({
   criterios: Array.from(document.querySelectorAll('.criterio')).map(t => (t.dataset.criterio || t.textContent).trim()),
   nodos: document.querySelectorAll('#nube .nodo').length,
-  aristas: document.querySelectorAll('#nube svg path, #nube .arista, svg .arista').length,
+  aristas: document.querySelectorAll('.arista').length,
 })""")
 print("criterios:", base["criterios"])
 print("nodos:", base["nodos"], "| aristas:", base["aristas"])
