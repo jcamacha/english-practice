@@ -1055,5 +1055,407 @@ window.PVERBS = [
       { consigna: `Describe a alguien que abandonó una competición y la razón. Usa drop out of.`,
         modelo: `He dropped out of the race at kilometer thirty with a knee that had been warning him for weeks.` }
     ]
+  },
+
+  /* ---------- ampliacion: viajes, salud, trabajo, tele y relaciones ---------- */
+  {
+    id: `set-off`, pv: `set off`, es: `partir, ponerse en camino (en un viaje)`,
+    tipo: `intransitivo`, parte: `off`, base: `set`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Para iniciar un viaje es intransitivo y no lleva objeto directo: "we set off the trip" es incorrecto; usa "for" para el destino ("set off for Oaxaca"). Si lleva objeto, significa activar algo, como una alarma.`,
+    ejemplos: [
+      { en: `We set off before dawn to beat the holiday traffic on the toll road.`,
+        es: `Partimos antes del amanecer para evitar el tráfico vacacional en la autopista de cuota.`,
+        nota: `El pasado simple "set" es idéntico al infinitivo. Como es intransitivo, después de "off" va la marca temporal y la finalidad con "to", sin objeto directo; es un uso especialmente común en inglés británico.` },
+      { en: `They will set off for the mountains as soon as the rental car arrives.`,
+        es: `Saldrán rumbo a las montañas en cuanto llegue el coche rentado.`,
+        nota: `La preposición "for" introduce el destino porque "set off" no acepta objeto directo de lugar. En la cláusula temporal con "as soon as" se usa presente simple, no futuro.` }
+    ],
+    practica: [
+      { consigna: `Cuenta a qué hora saliste en un viaje por carretera y por qué elegiste esa hora. Usa set off en pasado simple e indica el destino con for.`,
+        modelo: `We set off for Guadalajara at five in the morning because my father refuses to drive through the city after sunrise.` },
+      { consigna: `Explica un plan de salida para una excursión del fin de semana que dependa del clima. Usa set off en futuro con will y una condición con if.`,
+        modelo: `If the rain stops by eight, we will set off for the trail early enough to reach the ridge before noon.` }
+    ]
+  },
+  {
+    id: `get-in`, pv: `get in`, es: `llegar (un tren, un avión o un pasajero)`,
+    tipo: `intransitivo`, parte: `in`, base: `get`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `No admite la ciudad como objeto directo: "the train got in Madrid" es incorrecto. Déjalo sin lugar cuando ya se sobreentiende, o usa "get into" o "arrive in" si nombras el destino.`,
+    ejemplos: [
+      { en: `What time does the night train from Chicago usually get in on Sundays?`,
+        es: `¿A qué hora suele llegar los domingos el tren nocturno de Chicago?`,
+        nota: `El sujeto es el transporte ("the night train") y el verbo cierra la idea sin objeto. El presente simple con "usually" expresa un horario habitual.` },
+      { en: `Our flight got in past midnight, so all the currency exchange counters were already closed.`,
+        es: `Nuestro vuelo llegó pasada la medianoche, así que todas las casas de cambio ya estaban cerradas.`,
+        nota: `Pasado simple para una llegada puntual seguida de su consecuencia con "so". El contexto del aeropuerto fija el sentido de arribo sin necesidad de mencionar la ciudad.` }
+    ],
+    practica: [
+      { consigna: `Pregúntale a un amigo a qué hora llega su vuelo para organizar cómo recogerlo. Usa get in en presente simple con valor de horario programado.`,
+        modelo: `What time does your flight get in on Friday so I can leave work early and meet you outside arrivals?` },
+      { consigna: `Describe una ocasión en que tu tren o avión llegó tan tarde que cambió tus planes. Usa get in en pasado simple y explica qué hiciste después.`,
+        modelo: `My train got in two hours late during the storm, so I skipped dinner and took a taxi straight to the hotel.` }
+    ]
+  },
+  {
+    id: `get-on`, pv: `get on`, es: `subir a (un autobús, tren, avión o bicicleta)`,
+    tipo: `inseparable`, parte: `on`, base: `get`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `Es inseparable y solo aplica a transporte público o abierto: "get the bus on" es incorrecto, y para coches o taxis se usa "get in", nunca "get on the taxi".`,
+    ejemplos: [
+      { en: `We got on the wrong commuter train and only noticed after three stops.`,
+        es: `Nos subimos al tren suburbano equivocado y apenas nos dimos cuenta después de tres estaciones.`,
+        nota: `El objeto ("the wrong commuter train") va siempre después de "on" porque es inseparable. Se usa "on" en lugar de "in" porque en un tren puedes caminar por dentro.` },
+      { en: `Make sure you have your boarding pass ready before you get on the plane.`,
+        es: `Asegúrate de tener listo tu pase de abordar antes de subir al avión.`,
+        nota: `Cláusula temporal con "before" en presente simple para dar una instrucción previa. "get on" es más natural y cotidiano en conversación que el verbo formal "board".` }
+    ],
+    practica: [
+      { consigna: `Cuenta una confusión que tuviste en el transporte público al subir a la unidad equivocada. Usa get on en pasado simple y explica cómo lo notaste.`,
+        modelo: `I got on the express bus by mistake and realized it when the driver skipped my stop and entered the highway.` },
+      { consigna: `Da un consejo práctico a alguien que va a viajar en tren por primera vez en otra ciudad. Usa get on con un pronombre después de la partícula.`,
+        modelo: `Check the destination screen on the platform before you get on it, because two different lines share the same track.` }
+    ]
+  },
+  {
+    id: `see-off`, pv: `see off`, es: `despedir a alguien (antes de un viaje)`,
+    tipo: `separable`, parte: `off`, base: `see`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `El pronombre siempre va en medio y nunca lleva "to": "I saw off them" o "I saw off to my brother" son incorrectos. Di "I saw them off".`,
+    ejemplos: [
+      { en: `My whole family came to the airport early just to see me off.`,
+        es: `Toda mi familia fue temprano al aeropuerto solo para despedirme.`,
+        nota: `El pronombre "me" debe ir obligatoriamente entre "see" y "off". La frase de finalidad "just to" enfatiza que el viaje al aeropuerto tuvo ese único motivo.` },
+      { en: `She stood by the platform until the train moved, waving as she saw her sister off.`,
+        es: `Se quedó junto al andén hasta que el tren avanzó, saludando mientras despedía a su hermana.`,
+        nota: `Con un sustantivo corto como "her sister", colocarlo en medio suena más fluido que al final. El gerundio "waving" añade la imagen física que acompaña la despedida.` }
+    ],
+    practica: [
+      { consigna: `Describe una despedida emotiva en una estación o aeropuerto. Usa see off con un pronombre personal en medio y un detalle del momento.`,
+        modelo: `We waited with my parents at the bus terminal for an hour and saw them off right before the doors closed.` },
+      { consigna: `Explícale a un colega por qué llegarás tarde a la oficina mañana. Usa see off en futuro con going to y nombra a la persona que despides.`,
+        modelo: `I am going to be an hour late tomorrow because I need to see my cousin off at the train station.` }
+    ]
+  },
+  {
+    id: `stop-over`, pv: `stop over`, es: `hacer escala, detenerse brevemente en un viaje`,
+    tipo: `intransitivo`, parte: `over`, base: `stop`, tema: `viajes`, idiomatico: false,
+    nivel: 2, peso: 2,
+    trampa: `Como verbo se escribe en dos palabras y requiere preposición antes del lugar: "we stopped over Lisbon" es incorrecto; di "stopped over in Lisbon". Como sustantivo sí va junto: "a stopover".`,
+    ejemplos: [
+      { en: `We stopped over in Lisbon for two nights on our way back from Rome.`,
+        es: `Hicimos escala en Lisboa dos noches de regreso de Roma.`,
+        nota: `"in Lisbon" y "for two nights" funcionan como complementos de lugar y duración, no como objeto directo. Implica una pausa larga; en inglés americano, para escalas cortas de aeropuerto se usa más el sustantivo "layover".` },
+      { en: `If the direct flight is too expensive, we can stop over in Madrid to save money.`,
+        es: `Si el vuelo directo sale muy caro, podemos hacer escala en Madrid para ahorrar dinero.`,
+        nota: `Condicional real con "if" más presente simple y el modal "can" para proponer una alternativa. "stop over" muestra que la pausa forma parte del mismo itinerario.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una ciudad donde hiciste escala en un viaje largo y qué aprovechaste para hacer ahí. Usa stop over en pasado simple con la preposición in.`,
+        modelo: `We stopped over in Panama City for one night on our way to Lima and spent the evening walking by the bay.` },
+      { consigna: `Propón a un amigo dividir un viaje largo en avión haciendo una pausa intermedia. Usa stop over después de should y menciona cuántas noches quedarse.`,
+        modelo: `We should stop over in Toronto for two nights instead of flying straight through, or we will arrive completely exhausted.` }
+    ]
+  },
+  {
+    id: `look-around`, pv: `look around`, es: `recorrer mirando, curiosear en un lugar`,
+    tipo: `intransitivo`, parte: `around`, base: `look`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `No añadas "of" ni "for" cuando exploras un sitio: "look around of the museum" es incorrecto. Úsalo solo ("we looked around") o con el lugar pegado ("look around the market").`,
+    ejemplos: [
+      { en: `We had an hour before boarding, so we walked outside and looked around.`,
+        es: `Teníamos una hora antes de abordar, así que salimos a caminar y dimos una vuelta mirando.`,
+        nota: `Uso estrictamente intransitivo al final de la frase: no necesita nombrar el lugar porque el contexto previo ya lo ubica. En inglés británico también es frecuente "look round".` },
+      { en: `No thanks, I am just looking around while I wait for my tour group.`,
+        es: `No gracias, solo estoy mirando mientras espero a mi grupo del recorrido.`,
+        nota: `Presente continuo con "just" para responder con cortesía a un vendedor en una tienda. La partícula "around" transmite una exploración relajada y sin prisa.` }
+    ],
+    practica: [
+      { consigna: `Cuenta qué hiciste cuando llegaste temprano a un barrio nuevo durante un viaje. Usa look around en pasado simple sin objeto directo.`,
+        modelo: `Our room was not ready when we arrived, so we left our bags at reception and looked around until lunchtime.` },
+      { consigna: `Responde amablemente a un vendedor en un mercado turístico mientras decides si compras algo. Usa look around en presente continuo y agrega un motivo.`,
+        modelo: `I am just looking around for a few minutes while my friend withdraws cash at the corner bank.` }
+    ]
+  },
+  {
+    id: `get-away`, pv: `get away`, es: `escaparse (de vacaciones o de la rutina); huir`,
+    tipo: `intransitivo`, parte: `away`, base: `get`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es intransitivo: si nombras lo que dejas atrás, necesitas "from". "I need to get away the office" es incorrecto; lo correcto es "get away from the office".`,
+    ejemplos: [
+      { en: `After a brutal quarter at work, we finally managed to get away for a long weekend.`,
+        es: `Después de un trimestre pesado en el trabajo, por fin logramos escaparnos un fin de semana largo.`,
+        nota: `Sin objeto ni lugar obligatorio: "for a long weekend" fija la lectura de descanso breve. "managed to" añade el matiz de esfuerzo previo para conseguir esos días.` },
+      { en: `Sometimes you just need to get away from screens and sleep somewhere quiet.`,
+        es: `A veces solo necesitas alejarte de las pantallas y dormir en un lugar tranquilo.`,
+        nota: `"from screens" marca el punto del que te desconectas, sin convertir el verbo en transitivo. El "you" impersonal expresa una verdad general muy común en conversación.` }
+    ],
+    practica: [
+      { consigna: `Explica por qué necesitas unas vacaciones cortas este mes y a dónde irías. Usa get away en infinitivo después de need to o hope to.`,
+        modelo: `I really need to get away for four days this month and rent a small cabin where nobody can call me.` },
+      { consigna: `Cuenta de qué situación cotidiana querías desconectarte en tu último viaje. Usa get away from en pasado simple y menciona el destino.`,
+        modelo: `Last summer we drove to the coast just to get away from the city noise and the constant construction outside.` }
+    ]
+  },
+  {
+    id: `put-up`, pv: `put up`, es: `alojar a alguien, dar hospedaje temporal`,
+    tipo: `separable`, parte: `up`, base: `put`, tema: `viajes`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `El sujeto es el anfitrión, no el huésped, y con pronombre va en medio: "put up me" o "I put up at her house" son incorrectos. Di "she put me up".`,
+    ejemplos: [
+      { en: `My aunt offered to put us up for three nights while we looked for an apartment.`,
+        es: `Mi tía se ofreció a alojarnos tres noches mientras buscábamos departamento.`,
+        nota: `El pronombre "us" se coloca obligatoriamente entre "put" y "up". El contexto de viaje y "for three nights" aclaran que se trata de hospedaje y no de colgar algo.` },
+      { en: `Could you put my brother up on your sofa until his delayed flight leaves tomorrow?`,
+        es: `¿Podrías alojar a mi hermano en tu sofá hasta que salga mañana su vuelo retrasado?`,
+        nota: `Con objeto sustantivo ("my brother"), ponerlo en medio es lo más natural en este sentido de hospedaje. La estructura con "Could you" suaviza una petición de último minuto.` }
+    ],
+    practica: [
+      { consigna: `Agradece a un amigo haberte recibido en su casa durante un viaje. Usa put up en pasado simple con un pronombre objeto en medio.`,
+        modelo: `I owe you dinner because you put me up for three nights when the conference hotel cancelled my reservation.` },
+      { consigna: `Ofrécele alojamiento temporal a alguien que visitará tu ciudad por trabajo. Usa put up con can y aclara cuántos días puedes recibirlo.`,
+        modelo: `If you come to Monterrey for the fair, I can put you up for four nights in my spare room.` }
+    ]
+  },
+  {
+    id: `come-down-with`, pv: `come down with`, es: `caer enfermo con, empezar a tener una enfermedad`,
+    tipo: `tres`, parte: `with`, base: `come`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es inseparable de tres palabras y la enfermedad va tras "with": "come down of a cold" o "come a cold down with" son incorrectos. Además, se usa para males leves o pasajeros, no crónicos.`,
+    ejemplos: [
+      { en: `I think I am coming down with something because my throat has been scratchy all morning.`,
+        es: `Creo que me estoy enfermando de algo porque llevo toda la mañana con la garganta irritada.`,
+        nota: `El presente continuo captura justo el inicio de los síntomas, antes de saber el diagnóstico exacto. "something" sustituye a la enfermedad cuando todavía no está clara.` },
+      { en: `Half the office came down with the flu right after the annual holiday dinner.`,
+        es: `La mitad de la oficina cayó con gripe justo después de la cena anual de fin de año.`,
+        nota: `Pasado simple "came down with" más sustantivo específico ("the flu") siempre al final del bloque. El adverbio "right after" conecta el contagio con el evento.` }
+    ],
+    practica: [
+      { consigna: `Avisa a tu equipo que trabajarás desde casa porque empiezas a sentir síntomas de gripe. Usa come down with en presente continuo y menciona un síntoma.`,
+        modelo: `I am working from home today because I think I am coming down with a cold and have a slight fever.` },
+      { consigna: `Cuenta cómo una enfermedad arruinó los planes de alguien justo antes de un evento. Usa come down with en pasado simple.`,
+        modelo: `My sister came down with a terrible stomach bug the night before her wedding, though she recovered in time.` }
+    ]
+  },
+  {
+    id: `throw-up`, pv: `throw up`, es: `vomitar; devolver (la comida)`,
+    tipo: `separable`, parte: `up`, base: `throw`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `No lo confundas con "throw away" (tirar a la basura). Cuando nombras lo que devolviste con pronombre, va en medio: "threw it up", nunca "threw up it".`,
+    ejemplos: [
+      { en: `The child threw his lunch up on the boat because the waves were rough.`,
+        es: `El niño devolvió su comida en el barco porque el oleaje estaba fuerte.`,
+        nota: `Uso transitivo y separable con el objeto "his lunch" entre "threw" y "up". También sería válido "threw up his lunch", pero el pronombre siempre iría en medio.` },
+      { en: `She felt dizzy after the seafood and threw up twice before calling a doctor.`,
+        es: `Se sintió mareada después de los mariscos y vomitó dos veces antes de llamar al médico.`,
+        nota: `También funciona muy bien sin objeto cuando importa el acto en sí. Es el equivalente cotidiano y natural de "vomit", que suena más clínico.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una intoxicación alimentaria leve que alguien sufrió en un viaje. Usa throw up con un pronombre objeto en medio para referirte a la comida.`,
+        modelo: `He ate suspicious street shellfish at noon and threw it up two hours later back at the hostel.` },
+      { consigna: `Describe una situación en la que el mareo en un barco o autobús casi hace vomitar a alguien. Usa throw up con almost en pasado.`,
+        modelo: `The mountain road had so many sharp turns that I almost threw up before we reached the lookout point.` }
+    ]
+  },
+  {
+    id: `pass-out`, pv: `pass out`, es: `desmayarse, perder el conocimiento; quedarse dormido por agotamiento`,
+    tipo: `intransitivo`, parte: `out`, base: `pass`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Para desmayarse es intransitivo y nunca reflexivo: "he passed out himself" es incorrecto. Ojo: con objeto ("pass out flyers") es otro verbo que significa repartir.`,
+    ejemplos: [
+      { en: `A runner passed out near the finish line from dehydration and extreme heat.`,
+        es: `Un corredor se desmayó cerca de la meta por deshidratación y calor extremo.`,
+        nota: `El sujeto es quien pierde el conocimiento y "from" introduce la causa física. No admite objeto directo porque el cambio de estado ocurre en el propio sujeto.` },
+      { en: `After working a double shift at the clinic, I got home and passed out on the couch.`,
+        es: `Después de hacer un turno doble en la clínica, llegué a casa y caí dormido en el sillón.`,
+        nota: `Segundo sentido coloquial: dormirse de golpe por cansancio extremo. El contexto ("double shift", "on the couch") evita confundirlo con un desmayo médico.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una escena en la que alguien estuvo a punto de desmayarse por el calor o la falta de comida. Usa pass out y menciona la causa con from.`,
+        modelo: `She skipped breakfast before giving blood and almost passed out from dizziness while waiting in the hallway.` },
+      { consigna: `Contrasta la acepción médica de desmayarse con la coloquial de quedarse dormido por cansancio. Usa pass out en sentido coloquial describiendo el final de un día agotador.`,
+        modelo: `After unpacking boxes for twelve hours straight, I passed out on the floor with my shoes still on.` }
+    ]
+  },
+  {
+    id: `cut-down-on`, pv: `cut down on`, es: `reducir el consumo de algo`,
+    tipo: `tres`, parte: `on`, base: `cut`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es de tres palabras e inseparable, y usa "on" en vez de "of": "cut down of coffee" o "cut coffee down on" son incorrectos. Recuerda que significa reducir, no dejar por completo.`,
+    ejemplos: [
+      { en: `My doctor advised me to cut down on salt and processed food this year.`,
+        es: `Mi médico me aconsejó reducir el consumo de sal y comida procesada este año.`,
+        nota: `Toda la frase nominal ("salt and processed food") va detrás de "on" sin separación. A diferencia de "give up", aquí se trata de disminuir una cantidad, no de eliminarla.` },
+      { en: `He has been cutting down on caffeine lately so he can finally sleep through the night.`,
+        es: `Últimamente ha estado reduciendo la cafeína para poder dormir por fin toda la noche.`,
+        nota: `Presente perfecto continuo con "lately" para un cambio de hábito en progreso. "so he can" explica el beneficio concreto que motiva el esfuerzo.` }
+    ],
+    practica: [
+      { consigna: `Cuenta qué hábito alimenticio o de pantalla estás reduciendo y por qué. Usa cut down on en presente continuo o presente perfecto continuo.`,
+        modelo: `I have been cutting down on late-night snacks this month because they always ruin my sleep and morning appetite.` },
+      { consigna: `Contrasta algo que dejaste por completo con algo que solo redujiste. Usa give up y cut down on en la misma frase.`,
+        modelo: `I gave up soda two years ago, and now I am trying to cut down on espresso after three o'clock.` }
+    ]
+  },
+  {
+    id: `lie-down`, pv: `lie down`, es: `acostarse, recostarse un rato`,
+    tipo: `intransitivo`, parte: `down`, base: `lie`, tema: `salud`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `Es intransitivo y su pasado irregular es "lay", no "lied": "she lied down" significa que mintió, y "lie me down" es incorrecto porque no lleva pronombre reflexivo.`,
+    ejemplos: [
+      { en: `I have a splitting headache, so I am going to lie down for twenty minutes.`,
+        es: `Tengo un dolor de cabeza terrible, así que me voy a recostar veinte minutos.`,
+        nota: `"going to" indica una decisión inmediata motivada por el síntoma previo. No lleva pronombre reflexivo ("myself") porque la postura ya recae en el sujeto.` },
+      { en: `She lay down on the sofa with a cold towel over her forehead until the fever dropped.`,
+        es: `Se recostó en el sillón con una toalla fría en la frente hasta que bajó la fiebre.`,
+        nota: `Fíjate en "lay down": es el pasado simple de "lie down", no el verbo transitivo "lay" (poner). El complemento "on the sofa" indica el lugar, sin convertirlo en transitivo.` }
+    ],
+    practica: [
+      { consigna: `Recomiéndale a un compañero que se siente mal que descanse un rato. Usa lie down después de should y menciona un lugar tranquilo.`,
+        modelo: `You look pale, so you should lie down in the quiet room for half an hour before driving home.` },
+      { consigna: `Cuenta una tarde en que te recostaste por cansancio o malestar y terminaste durmiendo de más. Usa el pasado simple irregular lay down.`,
+        modelo: `I lay down after lunch to rest my back for ten minutes and woke up when it was already dark.` }
+    ]
+  },
+  {
+    id: `swell-up`, pv: `swell up`, es: `hincharse, inflamarse`,
+    tipo: `intransitivo`, parte: `up`, base: `swell`, tema: `salud`, idiomatico: false,
+    nivel: 2, peso: 2,
+    trampa: `La parte del cuerpo es el sujeto, no el objeto: "I swelled up my knee" es incorrecto; di "my knee swelled up". Además, su participio es irregular: "has swollen up".`,
+    ejemplos: [
+      { en: `His ankle swelled up within ten minutes of twisting it on the wet stairs.`,
+        es: `Su tobillo se hinchó a los diez minutos de torcérselo en las escaleras mojadas.`,
+        nota: `"His ankle" actúa como sujeto intransitivo y "up" refuerza la idea de aumento de volumen. "within ten minutes of + -ing" precisa qué tan rápido apareció la inflamación.` },
+      { en: `After the bee sting, my finger had swollen up so much that I could not remove my ring.`,
+        es: `Después de la picadura de abeja, mi dedo se había hinchado tanto que no podía quitarme el anillo.`,
+        nota: `Pasado perfecto con el participio irregular "swollen" para mostrar un estado previo a otro hecho pasado ("could not remove"). "so much that" encadena la consecuencia.` }
+    ],
+    practica: [
+      { consigna: `Describe una lesión deportiva leve o una picadura que inflamó una parte del cuerpo. Usa swell up en pasado simple con la parte del cuerpo como sujeto.`,
+        modelo: `My left knee swelled up right after the soccer match, so I kept ice on it all Sunday afternoon.` },
+      { consigna: `Explica a un médico cómo ha evolucionado una inflamación desde ayer. Usa swell up en presente perfecto con el participio swollen.`,
+        modelo: `My cheek has swollen up since the dental procedure yesterday, and it still hurts whenever I try to chew.` }
+    ]
+  },
+  {
+    id: `carry-out`, pv: `carry out`, es: `llevar a cabo, realizar (un estudio, un plan, una tarea)`,
+    tipo: `separable`, parte: `out`, base: `carry`, tema: `trabajo`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `Con pronombre se separa obligatoriamente ("carry it out", nunca "carry out it"). Además, pertenece a un registro profesional o técnico: no lo uses para tareas caseras como "carry out dinner".`,
+    ejemplos: [
+      { en: `The engineering team will carry out a full safety inspection before reopening the bridge.`,
+        es: `El equipo de ingeniería llevará a cabo una inspección completa de seguridad antes de reabrir el puente.`,
+        nota: `Como el objeto ("a full safety inspection") es largo, colocarlo después de "out" mantiene clara la frase. Combina de forma natural con sustantivos formales como "inspection", "audit" o "study".` },
+      { en: `Once the board approved the plan, our department carried it out ahead of schedule.`,
+        es: `Una vez que la junta aprobó el plan, nuestro departamento lo ejecutó antes de lo previsto.`,
+        nota: `El pronombre "it" remite a "the plan" y va obligatoriamente en medio. "ahead of schedule" refuerza el tono corporativo propio de este phrasal verb.` }
+    ],
+    practica: [
+      { consigna: `Redacta una actualización laboral sobre una auditoría o encuesta que tu equipo ejecutará pronto. Usa carry out en futuro con will y un objeto largo.`,
+        modelo: `Next month our team will carry out an independent security audit of the payment platform before launching the update.` },
+      { consigna: `Cuenta una instrucción compleja que alguien dio y cómo tu equipo la cumplió. Usa carry out en pasado simple con un pronombre en medio.`,
+        modelo: `The client sent a strict testing checklist on Monday, and we carried it out without missing a single step.` }
+    ]
+  },
+  {
+    id: `take-on`, pv: `take on`, es: `asumir (una responsabilidad o proyecto); contratar personal`,
+    tipo: `separable`, parte: `on`, base: `take`, tema: `trabajo`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `El pronombre va siempre en medio: "take it on" o "take them on", nunca "take on it". No lo confundas con "take over", que significa tomar el control de algo que llevaba otra persona.`,
+    ejemplos: [
+      { en: `She took on two extra clients this quarter and barely had time to breathe.`,
+        es: `Asumió dos clientes adicionales este trimestre y apenas tuvo tiempo de respirar.`,
+        nota: `Sentido de aceptar carga laboral adicional. Con un objeto sustantivo de longitud media como "two extra clients", el orden sin separar fluye con naturalidad.` },
+      { en: `The warehouse is taking temporary staff on for the holiday rush, especially on weekends.`,
+        es: `El almacén está contratando personal temporal para la temporada alta de fin de año, sobre todo los fines de semana.`,
+        nota: `Segundo sentido laboral: contratar (muy frecuente en inglés británico, aunque comprensible en todas partes). El objeto "temporary staff" aparece en medio, demostrando que el verbo es separable.` }
+    ],
+    practica: [
+      { consigna: `Explica por qué rechazaste una tarea extra en el trabajo para no saturarte. Usa take on con can't y un pronombre objeto en medio.`,
+        modelo: `I appreciate the offer to lead the redesign, but I can't take it on until I finish this migration.` },
+      { consigna: `Cuenta que una empresa está contratando gente nueva por un aumento de demanda. Usa take on en presente continuo y menciona el motivo.`,
+        modelo: `Our clinic is taking on three new nurses this spring because patient appointments have doubled since January.` }
+    ]
+  },
+  {
+    id: `turn-down`, pv: `turn down`, es: `rechazar (una oferta o propuesta); bajar el volumen o la intensidad`,
+    tipo: `separable`, parte: `down`, base: `turn`, tema: `trabajo`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es separable y el pronombre va en medio: "turn it down", nunca "turn down it". No digas "turn off an offer": "turn off" es apagar un aparato, mientras que "turn down" es rechazar o bajar intensidad.`,
+    ejemplos: [
+      { en: `He turned the job offer down because the daily commute would have taken three hours.`,
+        es: `Rechazó la oferta de trabajo porque el traslado diario le habría tomado tres horas.`,
+        nota: `El objeto "the job offer" va en medio, enfatizando la decisión; también cabría "turned down the job offer". El condicional perfecto "would have taken" justifica la negativa.` },
+      { en: `They offered a great salary, so it was hard for her to turn it down.`,
+        es: `Ofrecieron un sueldo excelente, así que le costó mucho trabajo rechazarla.`,
+        nota: `El pronombre "it" se coloca obligatoriamente entre "turn" y "down". La construcción "it was hard for her to + infinitivo" evalúa el peso de la decisión.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una oferta laboral o proyecto que rechazaste y explica tu razón principal. Usa turn down en pasado simple con un pronombre en medio.`,
+        modelo: `The agency offered me a contract last week, but I turned it down because they required unpaid weekend shifts.` },
+      { consigna: `Contrasta los dos sentidos de turn down en una situación de oficina (rechazar algo y bajar el volumen). Usa turn down dos veces en la misma respuesta.`,
+        modelo: `Please turn down the speaker during calls, or the client might turn our proposal down out of sheer annoyance.` }
+    ]
+  },
+  {
+    id: `back-up`, pv: `back up`, es: `hacer copia de seguridad de, respaldar (archivos o datos)`,
+    tipo: `separable`, parte: `up`, base: `back`, tema: `tele`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Como verbo son dos palabras y con pronombre se separa: "back them up", nunca "back up them" ni "backup your files". Junto ("backup") solo funciona como sustantivo o adjetivo.`,
+    ejemplos: [
+      { en: `Always back up your photos to an external drive before updating your operating system.`,
+        es: `Haz siempre una copia de seguridad de tus fotos en un disco externo antes de actualizar tu sistema operativo.`,
+        nota: `Imperativo con "always" para una recomendación técnica general. El destino de la copia se introduce con "to" y el objeto va al final por ir seguido de ese complemento.` },
+      { en: `She lost the spreadsheet on Friday, but thankfully the server had backed it up overnight.`,
+        es: `Perdió la hoja de cálculo el viernes, pero por suerte el servidor la había respaldado durante la noche.`,
+        nota: `El pronombre "it" va obligatoriamente entre "backed" y "up". El pasado perfecto "had backed" marca que el respaldo ocurrió antes de la pérdida.` }
+    ],
+    practica: [
+      { consigna: `Advierte a un amigo que respalde sus archivos importantes antes de llevar su computadora a reparar. Usa back up con un pronombre en medio.`,
+        modelo: `Copy your thesis files tonight and back them up to the cloud before you hand your laptop to the technician.` },
+      { consigna: `Cuenta una ocasión en que una copia de seguridad automática te salvó de perder trabajo importante. Usa back up en pasado perfecto.`,
+        modelo: `My hard drive died yesterday morning, yet I stayed calm because the system had backed up every folder at midnight.` }
+    ]
+  },
+  {
+    id: `hold-on`, pv: `hold on`, es: `esperar un momento (en una llamada); sujetarse con fuerza`,
+    tipo: `intransitivo`, parte: `on`, base: `hold`, tema: `tele`, idiomatico: true,
+    nivel: 1, peso: 1,
+    trampa: `No admite persona como objeto directo: "hold on me" es incorrecto; di "hold on a second". Si te sujetas de algo físico, necesitas "to": "hold on to the rail".`,
+    ejemplos: [
+      { en: `Could you hold on a minute while I transfer your call to billing?`,
+        es: `¿Podrías esperar un minuto mientras transfiero tu llamada al departamento de facturación?`,
+        nota: `"a minute" no es objeto directo sino expresión de duración, igual que en "wait a minute". Es la fórmula telefónica estándar para pedir pausa sin colgar.` },
+      { en: `Hold on, I think the audio just cut out because I walked into the elevator.`,
+        es: `Espera, creo que se acaba de cortar el audio porque entré al elevador.`,
+        nota: `Imperativo breve al principio de la frase para detener la conversación de inmediato. "just" con pasado simple (muy común en inglés americano; en británico se prefiere "has just cut out") marca la inmediatez.` }
+    ],
+    practica: [
+      { consigna: `Pide a alguien en una llamada de trabajo que espere brevemente mientras buscas un dato. Usa hold on con Could you y explica qué estás buscando.`,
+        modelo: `Could you hold on for a second while I open the invoice and check the exact tracking number?` },
+      { consigna: `Interrumpe una videollamada porque tu conexión o tus audífonos están fallando. Usa hold on en imperativo y menciona qué problema técnico ocurrió.`,
+        modelo: `Hold on, my headphones just disconnected, so let me switch to the laptop speakers before you repeat that question.` }
+    ]
+  },
+  {
+    id: `hang-out`, pv: `hang out`, es: `pasar el rato, convivir de manera informal`,
+    tipo: `intransitivo`, parte: `out`, base: `hang`, tema: `relaciones`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es intransitivo y requiere "with" antes de las personas: "I hung out my cousins" es incorrecto; di "hung out with my cousins". Además, el pasado es "hung out", nunca "hanged out".`,
+    ejemplos: [
+      { en: `We used to hang out at the corner bakery after class until they closed it.`,
+        es: `Solíamos pasar el rato en la panadería de la esquina después de clases hasta que la cerraron.`,
+        nota: `"used to" sitúa la costumbre en el pasado y "at the corner bakery" fija el lugar sin añadir objeto. Transmite convivencia relajada, sin un plan formal.` },
+      { en: `I hung out with my high school friends last Saturday and barely looked at my phone.`,
+        es: `Pasé el rato con mis amigos de la preparatoria el sábado pasado y casi no vi el celular.`,
+        nota: `El pasado irregular "hung" se combina con "with" para indicar compañía. La segunda cláusula muestra el ambiente relajado que define a este verbo.` }
+    ],
+    practica: [
+      { consigna: `Cuenta en qué lugar solías pasar el rato con tus amigos hace unos años y qué hacían ahí. Usa hang out con used to.`,
+        modelo: `In college we used to hang out at a tiny bookstore downtown, drinking cheap coffee and talking until closing time.` },
+      { consigna: `Invita a un amigo a verse sin plan rígido el fin de semana. Usa hang out with o hang out en una pregunta amigable y sugiere un momento.`,
+        modelo: `Do you want to hang out on Sunday afternoon and cook something simple instead of going to a crowded restaurant?` }
+    ]
   }
 ];

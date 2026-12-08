@@ -18,8 +18,9 @@
     --linea2: #2e2e36;
     --texto: #f4f4f5;
     --cuerpo: #c9c9d1;
-    --tenue: #a1a1aa;
-    --apagado: #71717a;
+    --tenue: #a8b3bf;
+    --apagado: #9aa6b2;
+    --foco: #93c5fd;
     --ambar: #f2b880;
     --serif: "Fraunces", Georgia, "Times New Roman", serif;
     --sans: "Manrope", "Segoe UI", system-ui, sans-serif;
@@ -47,6 +48,26 @@
   body.con-ficha { overflow: hidden; }
 
   button { font-family: inherit; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  :is(button, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+  }
+  :is(button, input, textarea, [tabindex]):focus:not(:focus-visible) {
+    outline: none;
+  }
 
   .marco {
     max-width: 1280px;
@@ -99,7 +120,7 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    margin-top: 20px;
+    margin-top: 16px;
   }
 
   .criterios {
@@ -142,11 +163,10 @@
     border-radius: 999px;
     color: var(--texto);
     font: 500 13px var(--sans);
-    padding: 8px 14px;
-    outline: none;
+    padding: 8px 16px;
     transition: border-color .15s, background .15s;
   }
-  .buscar::placeholder { color: #6b6b75; }
+  .buscar::placeholder { color: var(--apagado); }
   .buscar:focus { border-color: #52525b; background: rgba(255, 255, 255, .05); }
 
   .azar {
@@ -238,12 +258,15 @@
   }
   .nodo span { pointer-events: none; }
   .nodo:hover, .nodo:focus-visible {
-    background: color-mix(in srgb, var(--c) 20%, transparent);
-    border-color: color-mix(in srgb, var(--c) 78%, transparent);
-    box-shadow: 0 10px 34px -14px var(--c), 0 0 0 4px color-mix(in srgb, var(--c) 10%, transparent);
+    background: color-mix(in srgb, var(--c) 22%, transparent);
+    border-color: var(--texto);
+    box-shadow: 0 0 0 1px var(--texto), 0 10px 28px -12px var(--c);
     scale: 1.05;
-    outline: none;
-    z-index: 3;
+    z-index: 4;
+  }
+  .nodo:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 3px;
   }
   .nodo.apagado { opacity: .1; }
   .nodo.foco {
@@ -279,10 +302,13 @@
 
   .grupo-fila { border-left: 2px solid var(--c); padding-left: 12px; }
   .grupo-fila h4 {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 7px;
-    margin: 0 0 9px;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--c) 10%, var(--panel2));
     font-family: var(--mono);
     font-size: 10px;
     font-weight: 500;
@@ -294,14 +320,14 @@
   .grupo-fila h4 b {
     font-weight: 400;
     font-size: 9.5px;
-    color: #6b6b75;
+    color: var(--apagado);
     border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
     border-radius: 4px;
     padding: 0 4px;
   }
-  .grupo-fila .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .grupo-fila .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  /* ---------- halos de grupo ---------- */
+  /* ---------- halos y etiquetas de grupo ---------- */
 
   .halo {
     position: absolute;
@@ -314,24 +340,56 @@
   }
   #nube.apagando .halo { opacity: .35; }
 
+  .etiqueta-grupo {
+    position: absolute;
+    left: 0; top: 0;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    pointer-events: none;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(10, 10, 13, .82);
+    border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+    color: var(--c);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: opacity .25s ease, border-color .25s ease;
+  }
+  .etiqueta-grupo.apagado { opacity: .18; }
+  .etiqueta-grupo.foco {
+    border-color: var(--c);
+    background: rgba(10, 10, 13, .92);
+  }
+
   /* ---------- leyenda ---------- */
 
   .leyenda {
+    position: sticky;
+    top: 0;
+    z-index: 15;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 2px 12px;
+    gap: 8px;
+    padding: 8px 4px 12px;
+    background: rgba(9, 9, 11, .92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
+  .leyenda:empty { display: none; }
 
   .leyenda-chip {
     display: flex;
     align-items: center;
-    gap: 7px;
-    background: transparent;
+    gap: 8px;
+    background: rgba(255, 255, 255, .03);
     border: 1px solid var(--linea);
     border-radius: 999px;
-    padding: 5px 11px 5px 10px;
-    color: #b0b0ba;
+    padding: 4px 12px;
+    color: var(--cuerpo);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -347,30 +405,29 @@
     font-family: var(--mono);
     font-size: 9.5px;
     font-weight: 400;
-    color: #6b6b75;
+    color: var(--apagado);
   }
   .leyenda-chip:hover, .leyenda-chip:focus-visible {
     border-color: #3f3f46;
     color: var(--texto);
-    background: rgba(255, 255, 255, .035);
-    outline: none;
+    background: rgba(255, 255, 255, .06);
   }
 
 
   .linea-ayuda {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    padding: 14px 4px 0;
+    padding: 16px 4px 0;
     font-family: var(--mono);
     font-size: 11px;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #8a8a94;
+    color: var(--apagado);
   }
   .linea-ayuda b { color: var(--tenue); font-weight: 500; }
-  .linea-ayuda .punto { opacity: .45; }
+  .linea-ayuda .punto { opacity: .6; }
   .linea-ayuda .crece { margin-left: auto; }
 
   /* ---------- ficha ---------- */
@@ -401,22 +458,30 @@
     z-index: 50;
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #2e2e36 transparent;
     visibility: hidden;
   }
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-thumb { background: #2e2e36; border-radius: 8px; }
   .panel.abierta { transform: none; visibility: visible; }
 
   .ficha-cabecera {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 10;
     flex: 0 0 auto;
-    padding: 22px 28px 18px;
+    padding: 24px 24px 16px;
     border-bottom: 1px solid var(--linea);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 7%, transparent), transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 11%, var(--panel)), var(--panel));
   }
 
   .cerrar {
     position: absolute;
-    top: 16px; right: 18px;
-    width: 34px; height: 34px;
+    top: 16px; right: 16px;
+    width: 36px; height: 36px;
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -430,15 +495,35 @@
   }
   .cerrar:hover { color: var(--texto); border-color: #52525b; background: rgba(255, 255, 255, .05); }
 
-  .etiqueta-superior {
-    margin: 0 44px 6px 0;
+  .ficha-meta-superior {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 44px 8px 0;
+  }
+  .badge-tipo {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 999px;
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  }
+  .etiqueta-particula {
+    font-family: var(--mono);
+    font-size: 10px;
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--apagado);
   }
-  .etiqueta-superior b { color: var(--c); font-weight: 500; }
+  .etiqueta-particula b { color: var(--c); font-weight: 600; }
 
   .ficha-cabecera h2 {
     font-family: var(--serif);
@@ -446,54 +531,51 @@
     font-size: 37px;
     line-height: 1.05;
     letter-spacing: -.015em;
-    margin: 0 40px 6px 0;
+    margin: 0 44px 8px 0;
     color: var(--texto);
   }
 
   .sentido { margin: 0; color: var(--tenue); font-size: 15px; }
 
-  .pastillas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .pastillas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .pastilla {
     font-family: var(--mono);
     font-size: 9.5px;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #a1a1aa;
+    color: var(--tenue);
     border: 1px solid var(--linea2);
     border-radius: 4px;
-    padding: 3px 7px;
+    padding: 4px 8px;
   }
   .pastilla.nivel-1 { color: #9ee6b8; border-color: #2f4c3a; }
   .pastilla.nivel-2 { color: #8fb8ff; border-color: #2f3f57; }
   .pastilla.nivel-3 { color: #c3a8ff; border-color: #413558; }
 
   .ficha-cuerpo {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 20px 28px 36px;
-    scrollbar-width: thin;
-    scrollbar-color: #2e2e36 transparent;
+    flex: 1 0 auto;
+    padding: 24px;
   }
-  .ficha-cuerpo::-webkit-scrollbar { width: 8px; }
-  .ficha-cuerpo::-webkit-scrollbar-thumb { background: #2e2e36; border-radius: 8px; }
 
-  .bloque { margin: 0 0 26px; }
+  .bloque { margin: 0; padding: 0; }
+  .bloque + .bloque {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--linea);
+  }
 
   .bloque h3 {
     font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 500;
+    font-size: 10.5px;
+    font-weight: 600;
     letter-spacing: .18em;
     text-transform: uppercase;
     color: var(--apagado);
-    margin: 0 0 10px;
-    padding-bottom: 7px;
-    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    margin: 0 0 12px;
   }
 
   .patron {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     font-family: var(--mono);
     font-size: 12px;
     line-height: 1.7;
@@ -501,7 +583,7 @@
     background: #0d0d11;
     border: 1px solid #1e1e24;
     border-radius: 8px;
-    padding: 9px 12px;
+    padding: 8px 12px;
     white-space: pre-wrap;
     word-break: break-word;
   }
@@ -509,40 +591,40 @@
   .texto { margin: 0; color: var(--cuerpo); font-size: 14.5px; line-height: 1.65; }
 
   .trampa {
-    margin: 12px 0 0;
+    margin: 0;
     border-left: 2px solid var(--ambar);
     background: linear-gradient(90deg, rgba(242, 184, 128, .09), transparent 85%);
     border-radius: 0 8px 8px 0;
-    padding: 10px 14px;
+    padding: 12px 16px;
   }
   .trampa span {
     display: block;
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 9.5px;
     letter-spacing: .16em;
     text-transform: uppercase;
     color: var(--ambar);
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
   .trampa p { margin: 0; font-size: 13.5px; line-height: 1.6; color: #ddd0bd; }
 
   .prueba {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     font-size: 12.5px;
     font-style: italic;
-    color: #8b8b94;
+    color: var(--tenue);
   }
-  .prueba::before { content: "Prueba rápida · "; font-style: normal; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6b6b75; }
+  .prueba::before { content: "Prueba rápida · "; font-style: normal; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); }
 
   .ejemplo {
     margin: 0 0 16px;
-    padding-left: 14px;
+    padding-left: 16px;
     border-left: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
   }
   .ejemplo:last-child { margin-bottom: 0; }
   .ejemplo .en { margin: 0; font-size: 15px; line-height: 1.55; color: var(--texto); }
-  .ejemplo .es { margin: 4px 0 6px; font-size: 13px; color: #8f8f99; }
-  .ejemplo .nota { margin: 0; font-size: 12.5px; line-height: 1.6; color: #a9a9b4; }
+  .ejemplo .es { margin: 4px 0 8px; font-size: 13px; color: var(--apagado); }
+  .ejemplo .nota { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--tenue); }
   .ejemplo .nota span { color: var(--c); margin-right: 4px; }
 
   mark {
@@ -552,51 +634,100 @@
     border-bottom: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
   }
 
-  .indicacion { margin: 0 0 12px; font-size: 12.5px; color: #8f8f99; }
+  .indicacion { margin: 0 0 16px; font-size: 12.5px; color: var(--apagado); }
 
   .ejercicio {
     background: var(--panel2);
     border: 1px solid var(--linea);
     border-radius: 12px;
-    padding: 13px 14px 11px;
-    margin: 0 0 11px;
+    padding: 16px;
+    margin: 0 0 12px;
   }
+  .ejercicio:last-child { margin-bottom: 0; }
 
-  .consigna { margin: 0 0 9px; font-size: 13.5px; line-height: 1.55; color: #d6d6dd; }
+  .consigna { margin: 0 0 12px; font-size: 13.5px; line-height: 1.55; color: #d6d6dd; }
   .consigna b {
     font-family: var(--mono);
     font-size: 10px;
     font-weight: 500;
-    color: #6b6b75;
+    color: var(--apagado);
     margin-right: 8px;
     letter-spacing: .06em;
   }
 
-  .ejercicio textarea {
+  .ejercicio textarea,
+  .prompt-manual {
     width: 100%;
-    min-height: 74px;
+    min-height: 96px;
     resize: vertical;
     background: #0a0a0d;
     border: 1px solid #2a2a31;
     border-radius: 8px;
     color: #ececf0;
     font: 400 13.5px/1.6 var(--sans);
-    padding: 9px 11px;
-    outline: none;
+    padding: 12px;
     transition: border-color .15s;
   }
-  .ejercicio textarea::placeholder { color: #55555f; }
-  .ejercicio textarea:focus { border-color: color-mix(in srgb, var(--c) 55%, #2a2a31); }
+  .ejercicio textarea::placeholder { color: var(--apagado); }
+  .ejercicio textarea:focus,
+  .prompt-manual:focus { border-color: color-mix(in srgb, var(--c) 55%, #2a2a31); }
+  .ejercicio textarea:focus-visible,
+  .prompt-manual:focus-visible {
+    outline: 2px solid var(--c, var(--foco));
+    outline-offset: 2px;
+  }
 
-  .pie-ejercicio { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .pie-ejercicio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .acciones-ejercicio,
+  .meta-ejercicio {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .copiar-prompt {
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, var(--linea2));
+    border-radius: 8px;
+    color: var(--texto);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .copiar-prompt:hover {
+    background: color-mix(in srgb, var(--c) 20%, transparent);
+    border-color: var(--c);
+  }
+  .copiar-prompt.copiado {
+    background: rgba(158, 230, 184, .14);
+    border-color: #9ee6b8;
+    color: #d8f8e3;
+  }
+
+  .contador-palabras {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--apagado);
+    white-space: nowrap;
+  }
 
   .ver-modelo {
     background: transparent;
     border: 1px dashed #3a3a43;
-    border-radius: 6px;
-    color: #a1a1aa;
+    border-radius: 8px;
+    color: var(--tenue);
     font-size: 11.5px;
-    padding: 5px 10px;
+    padding: 8px 12px;
     cursor: pointer;
     transition: color .15s, border-color .15s;
   }
@@ -604,26 +735,59 @@
 
   .estado-guardado {
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 9.5px;
     letter-spacing: .12em;
     text-transform: uppercase;
-    color: #6b7280;
+    color: var(--apagado);
   }
 
-  .modelo { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #2a2a31; animation: aparecer .28s ease; }
+  .aviso-copia {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--ambar);
+  }
+
+  .copia-manual {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--linea2);
+  }
+  .copia-manual-texto {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--ambar);
+  }
+  .prompt-manual {
+    min-height: 120px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .cerrar-manual {
+    margin-top: 8px;
+    background: transparent;
+    border: 1px solid var(--linea2);
+    border-radius: 8px;
+    color: var(--tenue);
+    font-size: 11.5px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+  .cerrar-manual:hover { color: var(--texto); border-color: #52525b; }
+
+  .modelo { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #2a2a31; animation: aparecer .28s ease; }
   .modelo-en { margin: 0; font-size: 13.5px; line-height: 1.55; color: #e4e4e7; }
-  .modelo-nota { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: #8f8f99; }
+  .modelo-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--apagado); }
 
   @keyframes aparecer { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
-  .relacionados { display: flex; flex-wrap: wrap; gap: 6px; }
+  .relacionados { display: flex; flex-wrap: wrap; gap: 8px; }
   .rel {
     background: rgba(255, 255, 255, .035);
     border: 1px solid var(--linea2);
     border-radius: 999px;
     color: var(--cuerpo);
     font-size: 12px;
-    padding: 4px 11px;
+    padding: 4px 12px;
     cursor: pointer;
     transition: border-color .15s, color .15s, background .15s;
   }
@@ -636,15 +800,15 @@
     gap: 12px;
     border-top: 1px solid var(--linea);
     padding-top: 16px;
-    margin-top: 6px;
+    margin-top: 24px;
   }
-  .ficha-pie span { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #55555f; }
+  .ficha-pie span { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); }
   .azar-ficha {
     background: transparent;
     border: 1px solid var(--linea2);
     color: var(--cuerpo);
     border-radius: 999px;
-    padding: 7px 14px;
+    padding: 8px 16px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -652,16 +816,100 @@
   }
   .azar-ficha:hover { border-color: #52525b; color: var(--texto); }
 
+  .ficha-barra-movil { display: none; }
+
   @media (max-width: 860px) {
-    .marco { padding: 20px 16px 14px; }
+    .marco { padding: 24px 16px 16px; }
     .escenario { height: clamp(430px, calc(100dvh - 330px), 760px); border-radius: 18px; }
     .derecha { width: 100%; margin-left: 0; }
     .buscar { flex: 1 1 auto; width: auto; }
     .panel { width: 100%; border-left: 0; }
-    .ficha-cabecera { padding: 18px 20px 14px; }
+    .ficha-cabecera { padding: 16px 24px; }
     .ficha-cabecera h2 { font-size: 30px; }
-    .ficha-cuerpo { padding: 18px 20px 32px; }
+    .ficha-cuerpo { padding: 16px 24px 24px; }
     .linea-ayuda .crece { display: none; }
+  }
+
+  @media (max-width: 639px) {
+    .marco { padding: 16px 16px 24px; }
+    .controles {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      margin: 12px -16px 0;
+      padding: 12px 16px;
+      background: rgba(9, 9, 11, .95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--linea);
+      gap: 8px;
+    }
+    /* Objetivos táctiles: en teléfono nada por debajo de 44px de alto.
+       Se aplica solo en la vista de lista, donde el layout es flujo y no
+       empaquetado absoluto, así que no altera la invariante de cero solapes. */
+    .criterio,
+    .azar {
+      min-height: 44px;
+      padding-block: 10px;
+    }
+    #nube.lista .nodo {
+      min-height: 44px;
+    }
+    .panel button {
+      min-height: 44px;
+    }
+    .escenario {
+      height: auto;
+      min-height: 360px;
+      overflow: visible;
+      border-radius: 16px;
+    }
+    #nube.lista {
+      height: auto;
+      overflow: visible;
+      padding: 16px;
+      gap: 16px;
+    }
+    .panel {
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      border-left: 0;
+    }
+    .ficha-cabecera { padding: 16px; }
+    .ficha-cabecera h2 { font-size: 28px; }
+    .ficha-cuerpo { padding: 16px 16px 24px; }
+    .ficha-pie { display: none; }
+    .ficha-barra-movil {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      flex: 0 0 auto;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: rgba(12, 12, 15, .96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--linea);
+    }
+    .cerrar-movil {
+      flex: 1 1 auto;
+      min-height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--linea2);
+      background: var(--texto);
+      color: #09090b;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 16px;
+    }
+    .azar-movil {
+      min-height: 44px;
+      padding: 8px 16px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -675,22 +923,22 @@
       <div class="marca"><i></i> english · phrasal verbs</div>
       <h1>La nube de los <em>phrasal verbs</em></h1>
       <p class="sub">El mismo repertorio, seis formas de mirarlo. Cambia el criterio para reagrupar los verbos y haz clic en cualquiera para ver su regla, ejemplos explicados y ejercicios de escritura libre.</p>
-
-      <div class="controles">
-        <div class="criterios" role="group" aria-label="Criterio de clasificación">
-          <button class="criterio" data-criterio="gramatica" aria-pressed="true">Gramática</button>
-          <button class="criterio" data-criterio="particula" aria-pressed="false">Partícula</button>
-          <button class="criterio" data-criterio="verbo" aria-pressed="false">Verbo base</button>
-          <button class="criterio" data-criterio="tema" aria-pressed="false">Contexto</button>
-          <button class="criterio" data-criterio="sentido" aria-pressed="false">Literal / idiomático</button>
-          <button class="criterio" data-criterio="nivel" aria-pressed="false">Nivel</button>
-        </div>
-        <div class="derecha">
-          <input id="buscar" class="buscar" type="search" placeholder="Buscar verbo…" aria-label="Buscar phrasal verb" autocomplete="off">
-          <button id="azar" class="azar" type="button">Al azar</button>
-        </div>
-      </div>
     </header>
+
+    <div class="controles">
+      <div class="criterios" role="group" aria-label="Criterio de clasificación">
+        <button class="criterio" data-criterio="gramatica" aria-pressed="true">Gramática</button>
+        <button class="criterio" data-criterio="particula" aria-pressed="false">Partícula</button>
+        <button class="criterio" data-criterio="verbo" aria-pressed="false">Verbo base</button>
+        <button class="criterio" data-criterio="tema" aria-pressed="false">Contexto</button>
+        <button class="criterio" data-criterio="sentido" aria-pressed="false">Literal / idiomático</button>
+        <button class="criterio" data-criterio="nivel" aria-pressed="false">Nivel</button>
+      </div>
+      <div class="derecha">
+        <input id="buscar" class="buscar" type="search" placeholder="Buscar verbo…" aria-label="Buscar phrasal verb" autocomplete="off">
+        <button id="azar" class="azar" type="button">Al azar</button>
+      </div>
+    </div>
 
     <main class="principal">
       <div class="leyenda" id="leyenda" aria-label="Grupos del criterio actual"></div>
@@ -710,6 +958,7 @@
 
   <div class="velo" id="velo"></div>
   <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pv-titulo"></aside>
+  <div id="anunciador" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 /* phrasal verbs — dataset para la nube.
@@ -1769,6 +2018,408 @@ window.PVERBS = [
       { consigna: `Describe a alguien que abandonó una competición y la razón. Usa drop out of.`,
         modelo: `He dropped out of the race at kilometer thirty with a knee that had been warning him for weeks.` }
     ]
+  },
+
+  /* ---------- ampliacion: viajes, salud, trabajo, tele y relaciones ---------- */
+  {
+    id: `set-off`, pv: `set off`, es: `partir, ponerse en camino (en un viaje)`,
+    tipo: `intransitivo`, parte: `off`, base: `set`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Para iniciar un viaje es intransitivo y no lleva objeto directo: "we set off the trip" es incorrecto; usa "for" para el destino ("set off for Oaxaca"). Si lleva objeto, significa activar algo, como una alarma.`,
+    ejemplos: [
+      { en: `We set off before dawn to beat the holiday traffic on the toll road.`,
+        es: `Partimos antes del amanecer para evitar el tráfico vacacional en la autopista de cuota.`,
+        nota: `El pasado simple "set" es idéntico al infinitivo. Como es intransitivo, después de "off" va la marca temporal y la finalidad con "to", sin objeto directo; es un uso especialmente común en inglés británico.` },
+      { en: `They will set off for the mountains as soon as the rental car arrives.`,
+        es: `Saldrán rumbo a las montañas en cuanto llegue el coche rentado.`,
+        nota: `La preposición "for" introduce el destino porque "set off" no acepta objeto directo de lugar. En la cláusula temporal con "as soon as" se usa presente simple, no futuro.` }
+    ],
+    practica: [
+      { consigna: `Cuenta a qué hora saliste en un viaje por carretera y por qué elegiste esa hora. Usa set off en pasado simple e indica el destino con for.`,
+        modelo: `We set off for Guadalajara at five in the morning because my father refuses to drive through the city after sunrise.` },
+      { consigna: `Explica un plan de salida para una excursión del fin de semana que dependa del clima. Usa set off en futuro con will y una condición con if.`,
+        modelo: `If the rain stops by eight, we will set off for the trail early enough to reach the ridge before noon.` }
+    ]
+  },
+  {
+    id: `get-in`, pv: `get in`, es: `llegar (un tren, un avión o un pasajero)`,
+    tipo: `intransitivo`, parte: `in`, base: `get`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `No admite la ciudad como objeto directo: "the train got in Madrid" es incorrecto. Déjalo sin lugar cuando ya se sobreentiende, o usa "get into" o "arrive in" si nombras el destino.`,
+    ejemplos: [
+      { en: `What time does the night train from Chicago usually get in on Sundays?`,
+        es: `¿A qué hora suele llegar los domingos el tren nocturno de Chicago?`,
+        nota: `El sujeto es el transporte ("the night train") y el verbo cierra la idea sin objeto. El presente simple con "usually" expresa un horario habitual.` },
+      { en: `Our flight got in past midnight, so all the currency exchange counters were already closed.`,
+        es: `Nuestro vuelo llegó pasada la medianoche, así que todas las casas de cambio ya estaban cerradas.`,
+        nota: `Pasado simple para una llegada puntual seguida de su consecuencia con "so". El contexto del aeropuerto fija el sentido de arribo sin necesidad de mencionar la ciudad.` }
+    ],
+    practica: [
+      { consigna: `Pregúntale a un amigo a qué hora llega su vuelo para organizar cómo recogerlo. Usa get in en presente simple con valor de horario programado.`,
+        modelo: `What time does your flight get in on Friday so I can leave work early and meet you outside arrivals?` },
+      { consigna: `Describe una ocasión en que tu tren o avión llegó tan tarde que cambió tus planes. Usa get in en pasado simple y explica qué hiciste después.`,
+        modelo: `My train got in two hours late during the storm, so I skipped dinner and took a taxi straight to the hotel.` }
+    ]
+  },
+  {
+    id: `get-on`, pv: `get on`, es: `subir a (un autobús, tren, avión o bicicleta)`,
+    tipo: `inseparable`, parte: `on`, base: `get`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `Es inseparable y solo aplica a transporte público o abierto: "get the bus on" es incorrecto, y para coches o taxis se usa "get in", nunca "get on the taxi".`,
+    ejemplos: [
+      { en: `We got on the wrong commuter train and only noticed after three stops.`,
+        es: `Nos subimos al tren suburbano equivocado y apenas nos dimos cuenta después de tres estaciones.`,
+        nota: `El objeto ("the wrong commuter train") va siempre después de "on" porque es inseparable. Se usa "on" en lugar de "in" porque en un tren puedes caminar por dentro.` },
+      { en: `Make sure you have your boarding pass ready before you get on the plane.`,
+        es: `Asegúrate de tener listo tu pase de abordar antes de subir al avión.`,
+        nota: `Cláusula temporal con "before" en presente simple para dar una instrucción previa. "get on" es más natural y cotidiano en conversación que el verbo formal "board".` }
+    ],
+    practica: [
+      { consigna: `Cuenta una confusión que tuviste en el transporte público al subir a la unidad equivocada. Usa get on en pasado simple y explica cómo lo notaste.`,
+        modelo: `I got on the express bus by mistake and realized it when the driver skipped my stop and entered the highway.` },
+      { consigna: `Da un consejo práctico a alguien que va a viajar en tren por primera vez en otra ciudad. Usa get on con un pronombre después de la partícula.`,
+        modelo: `Check the destination screen on the platform before you get on it, because two different lines share the same track.` }
+    ]
+  },
+  {
+    id: `see-off`, pv: `see off`, es: `despedir a alguien (antes de un viaje)`,
+    tipo: `separable`, parte: `off`, base: `see`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `El pronombre siempre va en medio y nunca lleva "to": "I saw off them" o "I saw off to my brother" son incorrectos. Di "I saw them off".`,
+    ejemplos: [
+      { en: `My whole family came to the airport early just to see me off.`,
+        es: `Toda mi familia fue temprano al aeropuerto solo para despedirme.`,
+        nota: `El pronombre "me" debe ir obligatoriamente entre "see" y "off". La frase de finalidad "just to" enfatiza que el viaje al aeropuerto tuvo ese único motivo.` },
+      { en: `She stood by the platform until the train moved, waving as she saw her sister off.`,
+        es: `Se quedó junto al andén hasta que el tren avanzó, saludando mientras despedía a su hermana.`,
+        nota: `Con un sustantivo corto como "her sister", colocarlo en medio suena más fluido que al final. El gerundio "waving" añade la imagen física que acompaña la despedida.` }
+    ],
+    practica: [
+      { consigna: `Describe una despedida emotiva en una estación o aeropuerto. Usa see off con un pronombre personal en medio y un detalle del momento.`,
+        modelo: `We waited with my parents at the bus terminal for an hour and saw them off right before the doors closed.` },
+      { consigna: `Explícale a un colega por qué llegarás tarde a la oficina mañana. Usa see off en futuro con going to y nombra a la persona que despides.`,
+        modelo: `I am going to be an hour late tomorrow because I need to see my cousin off at the train station.` }
+    ]
+  },
+  {
+    id: `stop-over`, pv: `stop over`, es: `hacer escala, detenerse brevemente en un viaje`,
+    tipo: `intransitivo`, parte: `over`, base: `stop`, tema: `viajes`, idiomatico: false,
+    nivel: 2, peso: 2,
+    trampa: `Como verbo se escribe en dos palabras y requiere preposición antes del lugar: "we stopped over Lisbon" es incorrecto; di "stopped over in Lisbon". Como sustantivo sí va junto: "a stopover".`,
+    ejemplos: [
+      { en: `We stopped over in Lisbon for two nights on our way back from Rome.`,
+        es: `Hicimos escala en Lisboa dos noches de regreso de Roma.`,
+        nota: `"in Lisbon" y "for two nights" funcionan como complementos de lugar y duración, no como objeto directo. Implica una pausa larga; en inglés americano, para escalas cortas de aeropuerto se usa más el sustantivo "layover".` },
+      { en: `If the direct flight is too expensive, we can stop over in Madrid to save money.`,
+        es: `Si el vuelo directo sale muy caro, podemos hacer escala en Madrid para ahorrar dinero.`,
+        nota: `Condicional real con "if" más presente simple y el modal "can" para proponer una alternativa. "stop over" muestra que la pausa forma parte del mismo itinerario.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una ciudad donde hiciste escala en un viaje largo y qué aprovechaste para hacer ahí. Usa stop over en pasado simple con la preposición in.`,
+        modelo: `We stopped over in Panama City for one night on our way to Lima and spent the evening walking by the bay.` },
+      { consigna: `Propón a un amigo dividir un viaje largo en avión haciendo una pausa intermedia. Usa stop over después de should y menciona cuántas noches quedarse.`,
+        modelo: `We should stop over in Toronto for two nights instead of flying straight through, or we will arrive completely exhausted.` }
+    ]
+  },
+  {
+    id: `look-around`, pv: `look around`, es: `recorrer mirando, curiosear en un lugar`,
+    tipo: `intransitivo`, parte: `around`, base: `look`, tema: `viajes`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `No añadas "of" ni "for" cuando exploras un sitio: "look around of the museum" es incorrecto. Úsalo solo ("we looked around") o con el lugar pegado ("look around the market").`,
+    ejemplos: [
+      { en: `We had an hour before boarding, so we walked outside and looked around.`,
+        es: `Teníamos una hora antes de abordar, así que salimos a caminar y dimos una vuelta mirando.`,
+        nota: `Uso estrictamente intransitivo al final de la frase: no necesita nombrar el lugar porque el contexto previo ya lo ubica. En inglés británico también es frecuente "look round".` },
+      { en: `No thanks, I am just looking around while I wait for my tour group.`,
+        es: `No gracias, solo estoy mirando mientras espero a mi grupo del recorrido.`,
+        nota: `Presente continuo con "just" para responder con cortesía a un vendedor en una tienda. La partícula "around" transmite una exploración relajada y sin prisa.` }
+    ],
+    practica: [
+      { consigna: `Cuenta qué hiciste cuando llegaste temprano a un barrio nuevo durante un viaje. Usa look around en pasado simple sin objeto directo.`,
+        modelo: `Our room was not ready when we arrived, so we left our bags at reception and looked around until lunchtime.` },
+      { consigna: `Responde amablemente a un vendedor en un mercado turístico mientras decides si compras algo. Usa look around en presente continuo y agrega un motivo.`,
+        modelo: `I am just looking around for a few minutes while my friend withdraws cash at the corner bank.` }
+    ]
+  },
+  {
+    id: `get-away`, pv: `get away`, es: `escaparse (de vacaciones o de la rutina); huir`,
+    tipo: `intransitivo`, parte: `away`, base: `get`, tema: `viajes`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es intransitivo: si nombras lo que dejas atrás, necesitas "from". "I need to get away the office" es incorrecto; lo correcto es "get away from the office".`,
+    ejemplos: [
+      { en: `After a brutal quarter at work, we finally managed to get away for a long weekend.`,
+        es: `Después de un trimestre pesado en el trabajo, por fin logramos escaparnos un fin de semana largo.`,
+        nota: `Sin objeto ni lugar obligatorio: "for a long weekend" fija la lectura de descanso breve. "managed to" añade el matiz de esfuerzo previo para conseguir esos días.` },
+      { en: `Sometimes you just need to get away from screens and sleep somewhere quiet.`,
+        es: `A veces solo necesitas alejarte de las pantallas y dormir en un lugar tranquilo.`,
+        nota: `"from screens" marca el punto del que te desconectas, sin convertir el verbo en transitivo. El "you" impersonal expresa una verdad general muy común en conversación.` }
+    ],
+    practica: [
+      { consigna: `Explica por qué necesitas unas vacaciones cortas este mes y a dónde irías. Usa get away en infinitivo después de need to o hope to.`,
+        modelo: `I really need to get away for four days this month and rent a small cabin where nobody can call me.` },
+      { consigna: `Cuenta de qué situación cotidiana querías desconectarte en tu último viaje. Usa get away from en pasado simple y menciona el destino.`,
+        modelo: `Last summer we drove to the coast just to get away from the city noise and the constant construction outside.` }
+    ]
+  },
+  {
+    id: `put-up`, pv: `put up`, es: `alojar a alguien, dar hospedaje temporal`,
+    tipo: `separable`, parte: `up`, base: `put`, tema: `viajes`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `El sujeto es el anfitrión, no el huésped, y con pronombre va en medio: "put up me" o "I put up at her house" son incorrectos. Di "she put me up".`,
+    ejemplos: [
+      { en: `My aunt offered to put us up for three nights while we looked for an apartment.`,
+        es: `Mi tía se ofreció a alojarnos tres noches mientras buscábamos departamento.`,
+        nota: `El pronombre "us" se coloca obligatoriamente entre "put" y "up". El contexto de viaje y "for three nights" aclaran que se trata de hospedaje y no de colgar algo.` },
+      { en: `Could you put my brother up on your sofa until his delayed flight leaves tomorrow?`,
+        es: `¿Podrías alojar a mi hermano en tu sofá hasta que salga mañana su vuelo retrasado?`,
+        nota: `Con objeto sustantivo ("my brother"), ponerlo en medio es lo más natural en este sentido de hospedaje. La estructura con "Could you" suaviza una petición de último minuto.` }
+    ],
+    practica: [
+      { consigna: `Agradece a un amigo haberte recibido en su casa durante un viaje. Usa put up en pasado simple con un pronombre objeto en medio.`,
+        modelo: `I owe you dinner because you put me up for three nights when the conference hotel cancelled my reservation.` },
+      { consigna: `Ofrécele alojamiento temporal a alguien que visitará tu ciudad por trabajo. Usa put up con can y aclara cuántos días puedes recibirlo.`,
+        modelo: `If you come to Monterrey for the fair, I can put you up for four nights in my spare room.` }
+    ]
+  },
+  {
+    id: `come-down-with`, pv: `come down with`, es: `caer enfermo con, empezar a tener una enfermedad`,
+    tipo: `tres`, parte: `with`, base: `come`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es inseparable de tres palabras y la enfermedad va tras "with": "come down of a cold" o "come a cold down with" son incorrectos. Además, se usa para males leves o pasajeros, no crónicos.`,
+    ejemplos: [
+      { en: `I think I am coming down with something because my throat has been scratchy all morning.`,
+        es: `Creo que me estoy enfermando de algo porque llevo toda la mañana con la garganta irritada.`,
+        nota: `El presente continuo captura justo el inicio de los síntomas, antes de saber el diagnóstico exacto. "something" sustituye a la enfermedad cuando todavía no está clara.` },
+      { en: `Half the office came down with the flu right after the annual holiday dinner.`,
+        es: `La mitad de la oficina cayó con gripe justo después de la cena anual de fin de año.`,
+        nota: `Pasado simple "came down with" más sustantivo específico ("the flu") siempre al final del bloque. El adverbio "right after" conecta el contagio con el evento.` }
+    ],
+    practica: [
+      { consigna: `Avisa a tu equipo que trabajarás desde casa porque empiezas a sentir síntomas de gripe. Usa come down with en presente continuo y menciona un síntoma.`,
+        modelo: `I am working from home today because I think I am coming down with a cold and have a slight fever.` },
+      { consigna: `Cuenta cómo una enfermedad arruinó los planes de alguien justo antes de un evento. Usa come down with en pasado simple.`,
+        modelo: `My sister came down with a terrible stomach bug the night before her wedding, though she recovered in time.` }
+    ]
+  },
+  {
+    id: `throw-up`, pv: `throw up`, es: `vomitar; devolver (la comida)`,
+    tipo: `separable`, parte: `up`, base: `throw`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `No lo confundas con "throw away" (tirar a la basura). Cuando nombras lo que devolviste con pronombre, va en medio: "threw it up", nunca "threw up it".`,
+    ejemplos: [
+      { en: `The child threw his lunch up on the boat because the waves were rough.`,
+        es: `El niño devolvió su comida en el barco porque el oleaje estaba fuerte.`,
+        nota: `Uso transitivo y separable con el objeto "his lunch" entre "threw" y "up". También sería válido "threw up his lunch", pero el pronombre siempre iría en medio.` },
+      { en: `She felt dizzy after the seafood and threw up twice before calling a doctor.`,
+        es: `Se sintió mareada después de los mariscos y vomitó dos veces antes de llamar al médico.`,
+        nota: `También funciona muy bien sin objeto cuando importa el acto en sí. Es el equivalente cotidiano y natural de "vomit", que suena más clínico.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una intoxicación alimentaria leve que alguien sufrió en un viaje. Usa throw up con un pronombre objeto en medio para referirte a la comida.`,
+        modelo: `He ate suspicious street shellfish at noon and threw it up two hours later back at the hostel.` },
+      { consigna: `Describe una situación en la que el mareo en un barco o autobús casi hace vomitar a alguien. Usa throw up con almost en pasado.`,
+        modelo: `The mountain road had so many sharp turns that I almost threw up before we reached the lookout point.` }
+    ]
+  },
+  {
+    id: `pass-out`, pv: `pass out`, es: `desmayarse, perder el conocimiento; quedarse dormido por agotamiento`,
+    tipo: `intransitivo`, parte: `out`, base: `pass`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Para desmayarse es intransitivo y nunca reflexivo: "he passed out himself" es incorrecto. Ojo: con objeto ("pass out flyers") es otro verbo que significa repartir.`,
+    ejemplos: [
+      { en: `A runner passed out near the finish line from dehydration and extreme heat.`,
+        es: `Un corredor se desmayó cerca de la meta por deshidratación y calor extremo.`,
+        nota: `El sujeto es quien pierde el conocimiento y "from" introduce la causa física. No admite objeto directo porque el cambio de estado ocurre en el propio sujeto.` },
+      { en: `After working a double shift at the clinic, I got home and passed out on the couch.`,
+        es: `Después de hacer un turno doble en la clínica, llegué a casa y caí dormido en el sillón.`,
+        nota: `Segundo sentido coloquial: dormirse de golpe por cansancio extremo. El contexto ("double shift", "on the couch") evita confundirlo con un desmayo médico.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una escena en la que alguien estuvo a punto de desmayarse por el calor o la falta de comida. Usa pass out y menciona la causa con from.`,
+        modelo: `She skipped breakfast before giving blood and almost passed out from dizziness while waiting in the hallway.` },
+      { consigna: `Contrasta la acepción médica de desmayarse con la coloquial de quedarse dormido por cansancio. Usa pass out en sentido coloquial describiendo el final de un día agotador.`,
+        modelo: `After unpacking boxes for twelve hours straight, I passed out on the floor with my shoes still on.` }
+    ]
+  },
+  {
+    id: `cut-down-on`, pv: `cut down on`, es: `reducir el consumo de algo`,
+    tipo: `tres`, parte: `on`, base: `cut`, tema: `salud`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es de tres palabras e inseparable, y usa "on" en vez de "of": "cut down of coffee" o "cut coffee down on" son incorrectos. Recuerda que significa reducir, no dejar por completo.`,
+    ejemplos: [
+      { en: `My doctor advised me to cut down on salt and processed food this year.`,
+        es: `Mi médico me aconsejó reducir el consumo de sal y comida procesada este año.`,
+        nota: `Toda la frase nominal ("salt and processed food") va detrás de "on" sin separación. A diferencia de "give up", aquí se trata de disminuir una cantidad, no de eliminarla.` },
+      { en: `He has been cutting down on caffeine lately so he can finally sleep through the night.`,
+        es: `Últimamente ha estado reduciendo la cafeína para poder dormir por fin toda la noche.`,
+        nota: `Presente perfecto continuo con "lately" para un cambio de hábito en progreso. "so he can" explica el beneficio concreto que motiva el esfuerzo.` }
+    ],
+    practica: [
+      { consigna: `Cuenta qué hábito alimenticio o de pantalla estás reduciendo y por qué. Usa cut down on en presente continuo o presente perfecto continuo.`,
+        modelo: `I have been cutting down on late-night snacks this month because they always ruin my sleep and morning appetite.` },
+      { consigna: `Contrasta algo que dejaste por completo con algo que solo redujiste. Usa give up y cut down on en la misma frase.`,
+        modelo: `I gave up soda two years ago, and now I am trying to cut down on espresso after three o'clock.` }
+    ]
+  },
+  {
+    id: `lie-down`, pv: `lie down`, es: `acostarse, recostarse un rato`,
+    tipo: `intransitivo`, parte: `down`, base: `lie`, tema: `salud`, idiomatico: false,
+    nivel: 1, peso: 1,
+    trampa: `Es intransitivo y su pasado irregular es "lay", no "lied": "she lied down" significa que mintió, y "lie me down" es incorrecto porque no lleva pronombre reflexivo.`,
+    ejemplos: [
+      { en: `I have a splitting headache, so I am going to lie down for twenty minutes.`,
+        es: `Tengo un dolor de cabeza terrible, así que me voy a recostar veinte minutos.`,
+        nota: `"going to" indica una decisión inmediata motivada por el síntoma previo. No lleva pronombre reflexivo ("myself") porque la postura ya recae en el sujeto.` },
+      { en: `She lay down on the sofa with a cold towel over her forehead until the fever dropped.`,
+        es: `Se recostó en el sillón con una toalla fría en la frente hasta que bajó la fiebre.`,
+        nota: `Fíjate en "lay down": es el pasado simple de "lie down", no el verbo transitivo "lay" (poner). El complemento "on the sofa" indica el lugar, sin convertirlo en transitivo.` }
+    ],
+    practica: [
+      { consigna: `Recomiéndale a un compañero que se siente mal que descanse un rato. Usa lie down después de should y menciona un lugar tranquilo.`,
+        modelo: `You look pale, so you should lie down in the quiet room for half an hour before driving home.` },
+      { consigna: `Cuenta una tarde en que te recostaste por cansancio o malestar y terminaste durmiendo de más. Usa el pasado simple irregular lay down.`,
+        modelo: `I lay down after lunch to rest my back for ten minutes and woke up when it was already dark.` }
+    ]
+  },
+  {
+    id: `swell-up`, pv: `swell up`, es: `hincharse, inflamarse`,
+    tipo: `intransitivo`, parte: `up`, base: `swell`, tema: `salud`, idiomatico: false,
+    nivel: 2, peso: 2,
+    trampa: `La parte del cuerpo es el sujeto, no el objeto: "I swelled up my knee" es incorrecto; di "my knee swelled up". Además, su participio es irregular: "has swollen up".`,
+    ejemplos: [
+      { en: `His ankle swelled up within ten minutes of twisting it on the wet stairs.`,
+        es: `Su tobillo se hinchó a los diez minutos de torcérselo en las escaleras mojadas.`,
+        nota: `"His ankle" actúa como sujeto intransitivo y "up" refuerza la idea de aumento de volumen. "within ten minutes of + -ing" precisa qué tan rápido apareció la inflamación.` },
+      { en: `After the bee sting, my finger had swollen up so much that I could not remove my ring.`,
+        es: `Después de la picadura de abeja, mi dedo se había hinchado tanto que no podía quitarme el anillo.`,
+        nota: `Pasado perfecto con el participio irregular "swollen" para mostrar un estado previo a otro hecho pasado ("could not remove"). "so much that" encadena la consecuencia.` }
+    ],
+    practica: [
+      { consigna: `Describe una lesión deportiva leve o una picadura que inflamó una parte del cuerpo. Usa swell up en pasado simple con la parte del cuerpo como sujeto.`,
+        modelo: `My left knee swelled up right after the soccer match, so I kept ice on it all Sunday afternoon.` },
+      { consigna: `Explica a un médico cómo ha evolucionado una inflamación desde ayer. Usa swell up en presente perfecto con el participio swollen.`,
+        modelo: `My cheek has swollen up since the dental procedure yesterday, and it still hurts whenever I try to chew.` }
+    ]
+  },
+  {
+    id: `carry-out`, pv: `carry out`, es: `llevar a cabo, realizar (un estudio, un plan, una tarea)`,
+    tipo: `separable`, parte: `out`, base: `carry`, tema: `trabajo`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `Con pronombre se separa obligatoriamente ("carry it out", nunca "carry out it"). Además, pertenece a un registro profesional o técnico: no lo uses para tareas caseras como "carry out dinner".`,
+    ejemplos: [
+      { en: `The engineering team will carry out a full safety inspection before reopening the bridge.`,
+        es: `El equipo de ingeniería llevará a cabo una inspección completa de seguridad antes de reabrir el puente.`,
+        nota: `Como el objeto ("a full safety inspection") es largo, colocarlo después de "out" mantiene clara la frase. Combina de forma natural con sustantivos formales como "inspection", "audit" o "study".` },
+      { en: `Once the board approved the plan, our department carried it out ahead of schedule.`,
+        es: `Una vez que la junta aprobó el plan, nuestro departamento lo ejecutó antes de lo previsto.`,
+        nota: `El pronombre "it" remite a "the plan" y va obligatoriamente en medio. "ahead of schedule" refuerza el tono corporativo propio de este phrasal verb.` }
+    ],
+    practica: [
+      { consigna: `Redacta una actualización laboral sobre una auditoría o encuesta que tu equipo ejecutará pronto. Usa carry out en futuro con will y un objeto largo.`,
+        modelo: `Next month our team will carry out an independent security audit of the payment platform before launching the update.` },
+      { consigna: `Cuenta una instrucción compleja que alguien dio y cómo tu equipo la cumplió. Usa carry out en pasado simple con un pronombre en medio.`,
+        modelo: `The client sent a strict testing checklist on Monday, and we carried it out without missing a single step.` }
+    ]
+  },
+  {
+    id: `take-on`, pv: `take on`, es: `asumir (una responsabilidad o proyecto); contratar personal`,
+    tipo: `separable`, parte: `on`, base: `take`, tema: `trabajo`, idiomatico: true,
+    nivel: 3, peso: 3,
+    trampa: `El pronombre va siempre en medio: "take it on" o "take them on", nunca "take on it". No lo confundas con "take over", que significa tomar el control de algo que llevaba otra persona.`,
+    ejemplos: [
+      { en: `She took on two extra clients this quarter and barely had time to breathe.`,
+        es: `Asumió dos clientes adicionales este trimestre y apenas tuvo tiempo de respirar.`,
+        nota: `Sentido de aceptar carga laboral adicional. Con un objeto sustantivo de longitud media como "two extra clients", el orden sin separar fluye con naturalidad.` },
+      { en: `The warehouse is taking temporary staff on for the holiday rush, especially on weekends.`,
+        es: `El almacén está contratando personal temporal para la temporada alta de fin de año, sobre todo los fines de semana.`,
+        nota: `Segundo sentido laboral: contratar (muy frecuente en inglés británico, aunque comprensible en todas partes). El objeto "temporary staff" aparece en medio, demostrando que el verbo es separable.` }
+    ],
+    practica: [
+      { consigna: `Explica por qué rechazaste una tarea extra en el trabajo para no saturarte. Usa take on con can't y un pronombre objeto en medio.`,
+        modelo: `I appreciate the offer to lead the redesign, but I can't take it on until I finish this migration.` },
+      { consigna: `Cuenta que una empresa está contratando gente nueva por un aumento de demanda. Usa take on en presente continuo y menciona el motivo.`,
+        modelo: `Our clinic is taking on three new nurses this spring because patient appointments have doubled since January.` }
+    ]
+  },
+  {
+    id: `turn-down`, pv: `turn down`, es: `rechazar (una oferta o propuesta); bajar el volumen o la intensidad`,
+    tipo: `separable`, parte: `down`, base: `turn`, tema: `trabajo`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es separable y el pronombre va en medio: "turn it down", nunca "turn down it". No digas "turn off an offer": "turn off" es apagar un aparato, mientras que "turn down" es rechazar o bajar intensidad.`,
+    ejemplos: [
+      { en: `He turned the job offer down because the daily commute would have taken three hours.`,
+        es: `Rechazó la oferta de trabajo porque el traslado diario le habría tomado tres horas.`,
+        nota: `El objeto "the job offer" va en medio, enfatizando la decisión; también cabría "turned down the job offer". El condicional perfecto "would have taken" justifica la negativa.` },
+      { en: `They offered a great salary, so it was hard for her to turn it down.`,
+        es: `Ofrecieron un sueldo excelente, así que le costó mucho trabajo rechazarla.`,
+        nota: `El pronombre "it" se coloca obligatoriamente entre "turn" y "down". La construcción "it was hard for her to + infinitivo" evalúa el peso de la decisión.` }
+    ],
+    practica: [
+      { consigna: `Cuenta una oferta laboral o proyecto que rechazaste y explica tu razón principal. Usa turn down en pasado simple con un pronombre en medio.`,
+        modelo: `The agency offered me a contract last week, but I turned it down because they required unpaid weekend shifts.` },
+      { consigna: `Contrasta los dos sentidos de turn down en una situación de oficina (rechazar algo y bajar el volumen). Usa turn down dos veces en la misma respuesta.`,
+        modelo: `Please turn down the speaker during calls, or the client might turn our proposal down out of sheer annoyance.` }
+    ]
+  },
+  {
+    id: `back-up`, pv: `back up`, es: `hacer copia de seguridad de, respaldar (archivos o datos)`,
+    tipo: `separable`, parte: `up`, base: `back`, tema: `tele`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Como verbo son dos palabras y con pronombre se separa: "back them up", nunca "back up them" ni "backup your files". Junto ("backup") solo funciona como sustantivo o adjetivo.`,
+    ejemplos: [
+      { en: `Always back up your photos to an external drive before updating your operating system.`,
+        es: `Haz siempre una copia de seguridad de tus fotos en un disco externo antes de actualizar tu sistema operativo.`,
+        nota: `Imperativo con "always" para una recomendación técnica general. El destino de la copia se introduce con "to" y el objeto va al final por ir seguido de ese complemento.` },
+      { en: `She lost the spreadsheet on Friday, but thankfully the server had backed it up overnight.`,
+        es: `Perdió la hoja de cálculo el viernes, pero por suerte el servidor la había respaldado durante la noche.`,
+        nota: `El pronombre "it" va obligatoriamente entre "backed" y "up". El pasado perfecto "had backed" marca que el respaldo ocurrió antes de la pérdida.` }
+    ],
+    practica: [
+      { consigna: `Advierte a un amigo que respalde sus archivos importantes antes de llevar su computadora a reparar. Usa back up con un pronombre en medio.`,
+        modelo: `Copy your thesis files tonight and back them up to the cloud before you hand your laptop to the technician.` },
+      { consigna: `Cuenta una ocasión en que una copia de seguridad automática te salvó de perder trabajo importante. Usa back up en pasado perfecto.`,
+        modelo: `My hard drive died yesterday morning, yet I stayed calm because the system had backed up every folder at midnight.` }
+    ]
+  },
+  {
+    id: `hold-on`, pv: `hold on`, es: `esperar un momento (en una llamada); sujetarse con fuerza`,
+    tipo: `intransitivo`, parte: `on`, base: `hold`, tema: `tele`, idiomatico: true,
+    nivel: 1, peso: 1,
+    trampa: `No admite persona como objeto directo: "hold on me" es incorrecto; di "hold on a second". Si te sujetas de algo físico, necesitas "to": "hold on to the rail".`,
+    ejemplos: [
+      { en: `Could you hold on a minute while I transfer your call to billing?`,
+        es: `¿Podrías esperar un minuto mientras transfiero tu llamada al departamento de facturación?`,
+        nota: `"a minute" no es objeto directo sino expresión de duración, igual que en "wait a minute". Es la fórmula telefónica estándar para pedir pausa sin colgar.` },
+      { en: `Hold on, I think the audio just cut out because I walked into the elevator.`,
+        es: `Espera, creo que se acaba de cortar el audio porque entré al elevador.`,
+        nota: `Imperativo breve al principio de la frase para detener la conversación de inmediato. "just" con pasado simple (muy común en inglés americano; en británico se prefiere "has just cut out") marca la inmediatez.` }
+    ],
+    practica: [
+      { consigna: `Pide a alguien en una llamada de trabajo que espere brevemente mientras buscas un dato. Usa hold on con Could you y explica qué estás buscando.`,
+        modelo: `Could you hold on for a second while I open the invoice and check the exact tracking number?` },
+      { consigna: `Interrumpe una videollamada porque tu conexión o tus audífonos están fallando. Usa hold on en imperativo y menciona qué problema técnico ocurrió.`,
+        modelo: `Hold on, my headphones just disconnected, so let me switch to the laptop speakers before you repeat that question.` }
+    ]
+  },
+  {
+    id: `hang-out`, pv: `hang out`, es: `pasar el rato, convivir de manera informal`,
+    tipo: `intransitivo`, parte: `out`, base: `hang`, tema: `relaciones`, idiomatico: true,
+    nivel: 2, peso: 2,
+    trampa: `Es intransitivo y requiere "with" antes de las personas: "I hung out my cousins" es incorrecto; di "hung out with my cousins". Además, el pasado es "hung out", nunca "hanged out".`,
+    ejemplos: [
+      { en: `We used to hang out at the corner bakery after class until they closed it.`,
+        es: `Solíamos pasar el rato en la panadería de la esquina después de clases hasta que la cerraron.`,
+        nota: `"used to" sitúa la costumbre en el pasado y "at the corner bakery" fija el lugar sin añadir objeto. Transmite convivencia relajada, sin un plan formal.` },
+      { en: `I hung out with my high school friends last Saturday and barely looked at my phone.`,
+        es: `Pasé el rato con mis amigos de la preparatoria el sábado pasado y casi no vi el celular.`,
+        nota: `El pasado irregular "hung" se combina con "with" para indicar compañía. La segunda cláusula muestra el ambiente relajado que define a este verbo.` }
+    ],
+    practica: [
+      { consigna: `Cuenta en qué lugar solías pasar el rato con tus amigos hace unos años y qué hacían ahí. Usa hang out con used to.`,
+        modelo: `In college we used to hang out at a tiny bookstore downtown, drinking cheap coffee and talking until closing time.` },
+      { consigna: `Invita a un amigo a verse sin plan rígido el fin de semana. Usa hang out with o hang out en una pregunta amigable y sugiere un momento.`,
+        modelo: `Do you want to hang out on Sunday afternoon and cook something simple instead of going to a crowded restaurant?` }
+    ]
   }
 ];
 
@@ -1787,10 +2438,19 @@ window.PVERBS = [
   const resumen = document.getElementById('resumen');
   const buscador = document.getElementById('buscar');
   const botonAzar = document.getElementById('azar');
+  const anunciador = document.getElementById('anunciador');
   const tabs = Array.from(document.querySelectorAll('.criterio'));
 
   const CLAVE_PRACTICA = 'pv-nube-practica-v1';
   const practicas = cargarPracticas();
+
+  const TIPO_PROMPT = {
+    intransitivo: 'intransitivo',
+    separable: 'separable',
+    inseparable: 'inseparable',
+    tres: 'tres palabras'
+  };
+  const TEXTO_COPIAR_PROMPT = 'Copiar prompt para revisión';
 
   const PALETA = [
     '#8fb8ff', '#f2b880', '#9ee6b8', '#e9a0c8', '#c3a8ff',
@@ -1992,7 +2652,9 @@ window.PVERBS = [
   function disponerLista(grupos) {
     nube.classList.add('lista');
     nube.style.transform = 'none';
-    nube.querySelectorAll('.halo, .grupo-fila').forEach(el => el.remove());
+    nube.querySelectorAll('.halo, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
+    const leyenda = document.getElementById('leyenda');
+    if (leyenda) leyenda.innerHTML = '';
 
     const usados = new Set();
     grupos.forEach((g, gi) => {
@@ -2053,8 +2715,8 @@ window.PVERBS = [
     window.__pvFallos = pack.fallos;
 
 
-    // halos: manchas de color difusas que hacen legible cada racimo por separado
-    nube.querySelectorAll('.halo').forEach(el => el.remove());
+    // halos y etiquetas de grupo: hacen legible cada racimo por separado
+    nube.querySelectorAll('.halo, .etiqueta-grupo').forEach(el => el.remove());
     grupos.forEach((grupo, gi) => {
       const c = cajas[gi];
       if (c.x1 === Infinity) return;
@@ -2066,6 +2728,15 @@ window.PVERBS = [
       halo.style.width = (c.x2 - c.x1 + 90) + 'px';
       halo.style.height = (c.y2 - c.y1 + 90) + 'px';
       nube.appendChild(halo);
+
+      const etiqueta = document.createElement('div');
+      etiqueta.className = 'etiqueta-grupo';
+      etiqueta.dataset.grupo = String(gi);
+      etiqueta.style.setProperty('--c', grupo.color);
+      etiqueta.style.left = ((c.x1 + c.x2) / 2) + 'px';
+      etiqueta.style.top = (c.y1 - 12) + 'px';
+      etiqueta.textContent = grupo.nombre;
+      nube.appendChild(etiqueta);
     });
 
     const ids = new Set(colocados.map(c => c.v.id));
@@ -2115,11 +2786,20 @@ window.PVERBS = [
       });
     });
 
-    // encajar todo en el escenario
+    // encajar todo en el escenario (nodos y etiquetas de grupo)
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     colocados.forEach(c => {
       x1 = Math.min(x1, c.x - c.w / 2); x2 = Math.max(x2, c.x + c.w / 2);
       y1 = Math.min(y1, c.y - c.h / 2); y2 = Math.max(y2, c.y + c.h / 2);
+    });
+    grupos.forEach((grupo, gi) => {
+      const c = cajas[gi];
+      if (c.x1 === Infinity) return;
+      const cx = (c.x1 + c.x2) / 2;
+      const lw = medirTexto(grupo.nombre, 10) + 28;
+      x1 = Math.min(x1, cx - lw / 2);
+      x2 = Math.max(x2, cx + lw / 2);
+      y1 = Math.min(y1, c.y1 - 24);
     });
     const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
     const s = Math.min(1, (W - 26) / ancho, (H - 26) / alto);
@@ -2148,8 +2828,10 @@ window.PVERBS = [
 
   function enfocarGrupo(gi) {
     const nodos = nube.querySelectorAll('.nodo');
+    const etiquetas = nube.querySelectorAll('.etiqueta-grupo');
     if (gi === null) {
       nodos.forEach(el => el.classList.remove('foco'));
+      etiquetas.forEach(el => el.classList.remove('foco', 'apagado'));
       aplicarFiltro();
       return;
     }
@@ -2158,6 +2840,78 @@ window.PVERBS = [
       el.classList.toggle('foco', propio);
       el.classList.toggle('apagado', !propio);
     });
+    etiquetas.forEach(el => {
+      const propio = Number(el.dataset.grupo) === gi;
+      el.classList.toggle('foco', propio);
+      el.classList.toggle('apagado', !propio);
+    });
+  }
+
+  /* ---------- helpers de práctica y portapapeles ---------- */
+
+  function anunciar(mensaje) {
+    if (!anunciador) return;
+    anunciador.textContent = '';
+    setTimeout(() => { anunciador.textContent = mensaje; }, 20);
+  }
+
+  function contarPalabras(texto) {
+    const limpio = texto.trim();
+    return limpio ? limpio.split(/\s+/).length : 0;
+  }
+
+  function formatearPalabras(n) {
+    return `${n} ${n === 1 ? 'palabra' : 'palabras'}`;
+  }
+
+  function construirPromptRevision(v, practica, respuesta) {
+    const tipoTexto = TIPO_PROMPT[v.tipo] || v.tipo;
+    const nivelTexto = NIVELES[v.nivel].nombre;
+    return [
+      'Necesito que revises mi respuesta a un ejercicio de creación libre de inglés. No me des la respuesta resuelta: corrige y explica.',
+      '',
+      `- Phrasal verb: "${v.pv}" (${tipoTexto}, nivel ${nivelTexto})`,
+      `- Ejercicio: ${practica.consigna}`,
+      `- Modelo de referencia: ${practica.modelo}`,
+      `- Mi respuesta: "${respuesta}"`,
+      '',
+      'Revisa en este orden:',
+      '1. Gramática: ¿el phrasal verb está bien formado? ¿el orden verbo-partícula es el correcto para su tipo (separable / inseparable / tres palabras)? Si hay pronombre, ¿está en el lugar correcto?',
+      '2. Tiempo y concordancia: ¿el tiempo verbal y la concordancia corresponden a lo que quise decir?',
+      '3. Léxico: ¿hay una forma más natural de decirlo? Da UNA sola alternativa.',
+      '4. Registro: ¿suena a inglés real o a traducción del español?',
+      '',
+      'Devuelve: (a) los errores con la corrección entre comillas, (b) una versión mejorada de mi frase, (c) una sola cosa concreta que debo recordar de este verbo. Si mi frase ya es correcta, dilo y no inventes errores.'
+    ].join('\n');
+  }
+
+  async function copiarAlPortapapeles(texto) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      } catch (e) {
+        // continúa al fallback con execCommand
+      }
+    }
+    const aux = document.createElement('textarea');
+    aux.value = texto;
+    aux.setAttribute('readonly', '');
+    aux.style.position = 'fixed';
+    aux.style.top = '-9999px';
+    aux.style.left = '-9999px';
+    aux.style.opacity = '0';
+    document.body.appendChild(aux);
+    try {
+      aux.focus();
+      aux.select();
+      aux.setSelectionRange(0, texto.length);
+      return Boolean(document.execCommand && document.execCommand('copy'));
+    } catch (e) {
+      return false;
+    } finally {
+      aux.remove();
+    }
   }
 
   /* ---------- ficha ---------- */
@@ -2181,7 +2935,10 @@ window.PVERBS = [
     panel.innerHTML = `
       <div class="ficha-cabecera">
         <button class="cerrar" id="cerrar" aria-label="Cerrar ficha">×</button>
-        <p class="etiqueta-superior">${tipo.nombre} · partícula <b>${v.parte}</b></p>
+        <div class="ficha-meta-superior">
+          <span class="badge-tipo">${tipo.nombre}</span>
+          <span class="etiqueta-particula">partícula <b>${v.parte}</b></span>
+        </div>
         <h2 id="pv-titulo">${v.pv}</h2>
         <p class="sentido">${v.es}</p>
         <div class="pastillas">
@@ -2191,15 +2948,19 @@ window.PVERBS = [
         </div>
       </div>
       <div class="ficha-cuerpo">
-        <section class="bloque">
+        <section class="bloque bloque-regla">
           <h3>La regla</h3>
           <p class="patron">${tipo.patron(v)}</p>
           <p class="texto">${tipo.regla}</p>
-          <div class="trampa"><span>Ojo</span><p>${v.trampa}</p></div>
           <p class="prueba">${tipo.prueba}</p>
         </section>
 
-        <section class="bloque">
+        <section class="bloque bloque-trampa">
+          <h3>Trampa frecuente</h3>
+          <div class="trampa"><span>Ojo</span><p>${v.trampa}</p></div>
+        </section>
+
+        <section class="bloque bloque-ejemplos">
           <h3>Ejemplos complejos</h3>
           ${v.ejemplos.map(e => `
             <figure class="ejemplo">
@@ -2209,16 +2970,28 @@ window.PVERBS = [
             </figure>`).join('')}
         </section>
 
-        <section class="bloque">
+        <section class="bloque bloque-practica">
           <h3>Escribe tú</h3>
           <p class="indicacion">Creación libre: no hay opciones que elegir. Escribe tu frase, guarda y compara con un modelo cuando termines.</p>
           ${v.practica.map((p, i) => `
             <div class="ejercicio" data-idx="${i}">
               <p class="consigna"><b>${String(i + 1).padStart(2, '0')}</b>${p.consigna}</p>
-              <textarea rows="3" placeholder="Escribe aquí tu frase en inglés…" aria-label="Tu respuesta al ejercicio ${i + 1}"></textarea>
+              <textarea rows="4" placeholder="Escribe aquí tu frase en inglés…" aria-label="Tu respuesta al ejercicio ${i + 1}"></textarea>
               <div class="pie-ejercicio">
-                <button class="ver-modelo" type="button">Ver un modelo posible</button>
-                <span class="estado-guardado"></span>
+                <div class="acciones-ejercicio">
+                  <button class="copiar-prompt" type="button" title="Copia un prompt listo para pegar en un asistente de IA y revisar tu respuesta">${TEXTO_COPIAR_PROMPT}</button>
+                  <span class="contador-palabras" aria-hidden="true">0 palabras</span>
+                </div>
+                <div class="meta-ejercicio">
+                  <button class="ver-modelo" type="button">Ver un modelo posible</button>
+                  <span class="estado-guardado"></span>
+                </div>
+              </div>
+              <p class="aviso-copia" hidden></p>
+              <div class="copia-manual" hidden>
+                <p class="copia-manual-texto">No se pudo copiar automáticamente al portapapeles. Copia este prompt manualmente:</p>
+                <textarea class="prompt-manual" rows="6" readonly aria-label="Prompt de revisión para copiar manualmente"></textarea>
+                <button class="cerrar-manual" type="button">Ocultar prompt</button>
               </div>
               <div class="modelo" hidden>
                 <p class="modelo-en">${resaltar(p.modelo, v.pv)}</p>
@@ -2228,7 +3001,7 @@ window.PVERBS = [
         </section>
 
         ${relacionados.length ? `
-        <section class="bloque">
+        <section class="bloque bloque-relacionados">
           <h3>Ver también</h3>
           <div class="relacionados">
             ${relacionados.map(r => `<button type="button" class="rel" data-id="${r.id}">${r.pv}</button>`).join('')}
@@ -2239,28 +3012,52 @@ window.PVERBS = [
           <button type="button" class="azar-ficha">Otro verbo al azar</button>
           <span>Esc cierra la ficha</span>
         </div>
+      </div>
+      <div class="ficha-barra-movil">
+        <button type="button" class="azar-ficha azar-movil">Otro al azar</button>
+        <button type="button" class="cerrar-movil">Cerrar ficha</button>
       </div>`;
 
     panel.classList.add('abierta');
     velo.classList.add('visible');
     document.body.classList.add('con-ficha');
+    panel.scrollTop = 0;
     const cuerpo = panel.querySelector('.ficha-cuerpo');
     if (cuerpo) cuerpo.scrollTop = 0;
 
     document.getElementById('cerrar').addEventListener('click', cerrar);
+    const cerrarMovil = panel.querySelector('.cerrar-movil');
+    if (cerrarMovil) cerrarMovil.addEventListener('click', cerrar);
     panel.querySelectorAll('.rel').forEach(b => b.addEventListener('click', () => abrir(b.dataset.id)));
-    panel.querySelector('.azar-ficha').addEventListener('click', aleatorio);
+    panel.querySelectorAll('.azar-ficha').forEach(b => b.addEventListener('click', aleatorio));
 
     panel.querySelectorAll('.ejercicio').forEach(ej => {
-      const idx = ej.dataset.idx;
+      const idx = Number(ej.dataset.idx);
       const llave = `${v.id}|${idx}`;
       const area = ej.querySelector('textarea');
       const guardado = ej.querySelector('.estado-guardado');
+      const contador = ej.querySelector('.contador-palabras');
       const modelo = ej.querySelector('.modelo');
       const boton = ej.querySelector('.ver-modelo');
+      const botonCopiar = ej.querySelector('.copiar-prompt');
+      const avisoCopia = ej.querySelector('.aviso-copia');
+      const copiaManual = ej.querySelector('.copia-manual');
+      const promptManual = ej.querySelector('.prompt-manual');
+      const cerrarManual = ej.querySelector('.cerrar-manual');
+
       if (practicas[llave]) area.value = practicas[llave];
+      contador.textContent = formatearPalabras(contarPalabras(area.value));
+
       let timer = null;
+      let timerCopia = null;
+      let timerAviso = null;
+
       area.addEventListener('input', () => {
+        contador.textContent = formatearPalabras(contarPalabras(area.value));
+        if (area.value.trim() && !avisoCopia.hidden) {
+          avisoCopia.hidden = true;
+          avisoCopia.textContent = '';
+        }
         clearTimeout(timer);
         timer = setTimeout(() => {
           practicas[llave] = area.value;
@@ -2269,6 +3066,51 @@ window.PVERBS = [
           setTimeout(() => { guardado.textContent = ''; }, 1400);
         }, 350);
       });
+
+      botonCopiar.addEventListener('click', async () => {
+        const respuesta = area.value.trim();
+        if (!respuesta) {
+          clearTimeout(timerAviso);
+          avisoCopia.textContent = 'Escribe tu respuesta primero';
+          avisoCopia.hidden = false;
+          anunciar('Escribe tu respuesta primero');
+          timerAviso = setTimeout(() => {
+            avisoCopia.hidden = true;
+            avisoCopia.textContent = '';
+          }, 2400);
+          return;
+        }
+
+        avisoCopia.hidden = true;
+        avisoCopia.textContent = '';
+        const promptTexto = construirPromptRevision(v, v.practica[idx], respuesta);
+        const ok = await copiarAlPortapapeles(promptTexto);
+        if (document.activeElement !== botonCopiar && ok) botonCopiar.focus();
+
+        if (ok) {
+          copiaManual.hidden = true;
+          clearTimeout(timerCopia);
+          botonCopiar.textContent = 'Copiado ✓';
+          botonCopiar.classList.add('copiado');
+          anunciar('Prompt de revisión copiado al portapapeles.');
+          timerCopia = setTimeout(() => {
+            botonCopiar.textContent = TEXTO_COPIAR_PROMPT;
+            botonCopiar.classList.remove('copiado');
+          }, 2000);
+        } else {
+          promptManual.value = promptTexto;
+          copiaManual.hidden = false;
+          promptManual.focus();
+          promptManual.select();
+          anunciar('No se pudo copiar automáticamente. Se abrió el cuadro con el prompt para copiarlo manualmente.');
+        }
+      });
+
+      cerrarManual.addEventListener('click', () => {
+        copiaManual.hidden = true;
+        botonCopiar.focus();
+      });
+
       boton.addEventListener('click', () => {
         const visible = !modelo.hidden;
         modelo.hidden = visible;
@@ -2335,15 +3177,24 @@ window.PVERBS = [
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && estado.abierto) cerrar();
-    if (e.key === '/' && document.activeElement !== buscador) {
+    const activo = document.activeElement;
+    const editando = activo && (activo.tagName === 'INPUT' || activo.tagName === 'TEXTAREA' || activo.isContentEditable);
+    if (e.key === '/' && !editando) {
       e.preventDefault();
       buscador.focus();
     }
   });
 
   let temporizador = null;
+  let ultimoAncho = 0;
+  let ultimoAlto = 0;
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
+      const w = escenario.clientWidth;
+      const h = escenario.clientHeight;
+      if (w === ultimoAncho && (w < 640 || h === ultimoAlto)) return;
+      ultimoAncho = w;
+      ultimoAlto = h;
       clearTimeout(temporizador);
       temporizador = setTimeout(disponer, 140);
     }).observe(escenario);

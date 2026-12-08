@@ -11,10 +11,19 @@
   const resumen = document.getElementById('resumen');
   const buscador = document.getElementById('buscar');
   const botonAzar = document.getElementById('azar');
+  const anunciador = document.getElementById('anunciador');
   const tabs = Array.from(document.querySelectorAll('.criterio'));
 
   const CLAVE_PRACTICA = 'pv-nube-practica-v1';
   const practicas = cargarPracticas();
+
+  const TIPO_PROMPT = {
+    intransitivo: 'intransitivo',
+    separable: 'separable',
+    inseparable: 'inseparable',
+    tres: 'tres palabras'
+  };
+  const TEXTO_COPIAR_PROMPT = 'Copiar prompt para revisión';
 
   const PALETA = [
     '#8fb8ff', '#f2b880', '#9ee6b8', '#e9a0c8', '#c3a8ff',
@@ -216,7 +225,9 @@
   function disponerLista(grupos) {
     nube.classList.add('lista');
     nube.style.transform = 'none';
-    nube.querySelectorAll('.halo, .grupo-fila').forEach(el => el.remove());
+    nube.querySelectorAll('.halo, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
+    const leyenda = document.getElementById('leyenda');
+    if (leyenda) leyenda.innerHTML = '';
 
     const usados = new Set();
     grupos.forEach((g, gi) => {
@@ -277,8 +288,8 @@
     window.__pvFallos = pack.fallos;
 
 
-    // halos: manchas de color difusas que hacen legible cada racimo por separado
-    nube.querySelectorAll('.halo').forEach(el => el.remove());
+    // halos y etiquetas de grupo: hacen legible cada racimo por separado
+    nube.querySelectorAll('.halo, .etiqueta-grupo').forEach(el => el.remove());
     grupos.forEach((grupo, gi) => {
       const c = cajas[gi];
       if (c.x1 === Infinity) return;
@@ -290,6 +301,15 @@
       halo.style.width = (c.x2 - c.x1 + 90) + 'px';
       halo.style.height = (c.y2 - c.y1 + 90) + 'px';
       nube.appendChild(halo);
+
+      const etiqueta = document.createElement('div');
+      etiqueta.className = 'etiqueta-grupo';
+      etiqueta.dataset.grupo = String(gi);
+      etiqueta.style.setProperty('--c', grupo.color);
+      etiqueta.style.left = ((c.x1 + c.x2) / 2) + 'px';
+      etiqueta.style.top = (c.y1 - 12) + 'px';
+      etiqueta.textContent = grupo.nombre;
+      nube.appendChild(etiqueta);
     });
 
     const ids = new Set(colocados.map(c => c.v.id));
@@ -339,11 +359,20 @@
       });
     });
 
-    // encajar todo en el escenario
+    // encajar todo en el escenario (nodos y etiquetas de grupo)
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     colocados.forEach(c => {
       x1 = Math.min(x1, c.x - c.w / 2); x2 = Math.max(x2, c.x + c.w / 2);
       y1 = Math.min(y1, c.y - c.h / 2); y2 = Math.max(y2, c.y + c.h / 2);
+    });
+    grupos.forEach((grupo, gi) => {
+      const c = cajas[gi];
+      if (c.x1 === Infinity) return;
+      const cx = (c.x1 + c.x2) / 2;
+      const lw = medirTexto(grupo.nombre, 10) + 28;
+      x1 = Math.min(x1, cx - lw / 2);
+      x2 = Math.max(x2, cx + lw / 2);
+      y1 = Math.min(y1, c.y1 - 24);
     });
     const ancho = Math.max(1, x2 - x1), alto = Math.max(1, y2 - y1);
     const s = Math.min(1, (W - 26) / ancho, (H - 26) / alto);
@@ -372,8 +401,10 @@
 
   function enfocarGrupo(gi) {
     const nodos = nube.querySelectorAll('.nodo');
+    const etiquetas = nube.querySelectorAll('.etiqueta-grupo');
     if (gi === null) {
       nodos.forEach(el => el.classList.remove('foco'));
+      etiquetas.forEach(el => el.classList.remove('foco', 'apagado'));
       aplicarFiltro();
       return;
     }
@@ -382,6 +413,78 @@
       el.classList.toggle('foco', propio);
       el.classList.toggle('apagado', !propio);
     });
+    etiquetas.forEach(el => {
+      const propio = Number(el.dataset.grupo) === gi;
+      el.classList.toggle('foco', propio);
+      el.classList.toggle('apagado', !propio);
+    });
+  }
+
+  /* ---------- helpers de práctica y portapapeles ---------- */
+
+  function anunciar(mensaje) {
+    if (!anunciador) return;
+    anunciador.textContent = '';
+    setTimeout(() => { anunciador.textContent = mensaje; }, 20);
+  }
+
+  function contarPalabras(texto) {
+    const limpio = texto.trim();
+    return limpio ? limpio.split(/\s+/).length : 0;
+  }
+
+  function formatearPalabras(n) {
+    return `${n} ${n === 1 ? 'palabra' : 'palabras'}`;
+  }
+
+  function construirPromptRevision(v, practica, respuesta) {
+    const tipoTexto = TIPO_PROMPT[v.tipo] || v.tipo;
+    const nivelTexto = NIVELES[v.nivel].nombre;
+    return [
+      'Necesito que revises mi respuesta a un ejercicio de creación libre de inglés. No me des la respuesta resuelta: corrige y explica.',
+      '',
+      `- Phrasal verb: "${v.pv}" (${tipoTexto}, nivel ${nivelTexto})`,
+      `- Ejercicio: ${practica.consigna}`,
+      `- Modelo de referencia: ${practica.modelo}`,
+      `- Mi respuesta: "${respuesta}"`,
+      '',
+      'Revisa en este orden:',
+      '1. Gramática: ¿el phrasal verb está bien formado? ¿el orden verbo-partícula es el correcto para su tipo (separable / inseparable / tres palabras)? Si hay pronombre, ¿está en el lugar correcto?',
+      '2. Tiempo y concordancia: ¿el tiempo verbal y la concordancia corresponden a lo que quise decir?',
+      '3. Léxico: ¿hay una forma más natural de decirlo? Da UNA sola alternativa.',
+      '4. Registro: ¿suena a inglés real o a traducción del español?',
+      '',
+      'Devuelve: (a) los errores con la corrección entre comillas, (b) una versión mejorada de mi frase, (c) una sola cosa concreta que debo recordar de este verbo. Si mi frase ya es correcta, dilo y no inventes errores.'
+    ].join('\n');
+  }
+
+  async function copiarAlPortapapeles(texto) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      } catch (e) {
+        // continúa al fallback con execCommand
+      }
+    }
+    const aux = document.createElement('textarea');
+    aux.value = texto;
+    aux.setAttribute('readonly', '');
+    aux.style.position = 'fixed';
+    aux.style.top = '-9999px';
+    aux.style.left = '-9999px';
+    aux.style.opacity = '0';
+    document.body.appendChild(aux);
+    try {
+      aux.focus();
+      aux.select();
+      aux.setSelectionRange(0, texto.length);
+      return Boolean(document.execCommand && document.execCommand('copy'));
+    } catch (e) {
+      return false;
+    } finally {
+      aux.remove();
+    }
   }
 
   /* ---------- ficha ---------- */
@@ -405,7 +508,10 @@
     panel.innerHTML = `
       <div class="ficha-cabecera">
         <button class="cerrar" id="cerrar" aria-label="Cerrar ficha">×</button>
-        <p class="etiqueta-superior">${tipo.nombre} · partícula <b>${v.parte}</b></p>
+        <div class="ficha-meta-superior">
+          <span class="badge-tipo">${tipo.nombre}</span>
+          <span class="etiqueta-particula">partícula <b>${v.parte}</b></span>
+        </div>
         <h2 id="pv-titulo">${v.pv}</h2>
         <p class="sentido">${v.es}</p>
         <div class="pastillas">
@@ -415,15 +521,19 @@
         </div>
       </div>
       <div class="ficha-cuerpo">
-        <section class="bloque">
+        <section class="bloque bloque-regla">
           <h3>La regla</h3>
           <p class="patron">${tipo.patron(v)}</p>
           <p class="texto">${tipo.regla}</p>
-          <div class="trampa"><span>Ojo</span><p>${v.trampa}</p></div>
           <p class="prueba">${tipo.prueba}</p>
         </section>
 
-        <section class="bloque">
+        <section class="bloque bloque-trampa">
+          <h3>Trampa frecuente</h3>
+          <div class="trampa"><span>Ojo</span><p>${v.trampa}</p></div>
+        </section>
+
+        <section class="bloque bloque-ejemplos">
           <h3>Ejemplos complejos</h3>
           ${v.ejemplos.map(e => `
             <figure class="ejemplo">
@@ -433,16 +543,28 @@
             </figure>`).join('')}
         </section>
 
-        <section class="bloque">
+        <section class="bloque bloque-practica">
           <h3>Escribe tú</h3>
           <p class="indicacion">Creación libre: no hay opciones que elegir. Escribe tu frase, guarda y compara con un modelo cuando termines.</p>
           ${v.practica.map((p, i) => `
             <div class="ejercicio" data-idx="${i}">
               <p class="consigna"><b>${String(i + 1).padStart(2, '0')}</b>${p.consigna}</p>
-              <textarea rows="3" placeholder="Escribe aquí tu frase en inglés…" aria-label="Tu respuesta al ejercicio ${i + 1}"></textarea>
+              <textarea rows="4" placeholder="Escribe aquí tu frase en inglés…" aria-label="Tu respuesta al ejercicio ${i + 1}"></textarea>
               <div class="pie-ejercicio">
-                <button class="ver-modelo" type="button">Ver un modelo posible</button>
-                <span class="estado-guardado"></span>
+                <div class="acciones-ejercicio">
+                  <button class="copiar-prompt" type="button" title="Copia un prompt listo para pegar en un asistente de IA y revisar tu respuesta">${TEXTO_COPIAR_PROMPT}</button>
+                  <span class="contador-palabras" aria-hidden="true">0 palabras</span>
+                </div>
+                <div class="meta-ejercicio">
+                  <button class="ver-modelo" type="button">Ver un modelo posible</button>
+                  <span class="estado-guardado"></span>
+                </div>
+              </div>
+              <p class="aviso-copia" hidden></p>
+              <div class="copia-manual" hidden>
+                <p class="copia-manual-texto">No se pudo copiar automáticamente al portapapeles. Copia este prompt manualmente:</p>
+                <textarea class="prompt-manual" rows="6" readonly aria-label="Prompt de revisión para copiar manualmente"></textarea>
+                <button class="cerrar-manual" type="button">Ocultar prompt</button>
               </div>
               <div class="modelo" hidden>
                 <p class="modelo-en">${resaltar(p.modelo, v.pv)}</p>
@@ -452,7 +574,7 @@
         </section>
 
         ${relacionados.length ? `
-        <section class="bloque">
+        <section class="bloque bloque-relacionados">
           <h3>Ver también</h3>
           <div class="relacionados">
             ${relacionados.map(r => `<button type="button" class="rel" data-id="${r.id}">${r.pv}</button>`).join('')}
@@ -463,28 +585,52 @@
           <button type="button" class="azar-ficha">Otro verbo al azar</button>
           <span>Esc cierra la ficha</span>
         </div>
+      </div>
+      <div class="ficha-barra-movil">
+        <button type="button" class="azar-ficha azar-movil">Otro al azar</button>
+        <button type="button" class="cerrar-movil">Cerrar ficha</button>
       </div>`;
 
     panel.classList.add('abierta');
     velo.classList.add('visible');
     document.body.classList.add('con-ficha');
+    panel.scrollTop = 0;
     const cuerpo = panel.querySelector('.ficha-cuerpo');
     if (cuerpo) cuerpo.scrollTop = 0;
 
     document.getElementById('cerrar').addEventListener('click', cerrar);
+    const cerrarMovil = panel.querySelector('.cerrar-movil');
+    if (cerrarMovil) cerrarMovil.addEventListener('click', cerrar);
     panel.querySelectorAll('.rel').forEach(b => b.addEventListener('click', () => abrir(b.dataset.id)));
-    panel.querySelector('.azar-ficha').addEventListener('click', aleatorio);
+    panel.querySelectorAll('.azar-ficha').forEach(b => b.addEventListener('click', aleatorio));
 
     panel.querySelectorAll('.ejercicio').forEach(ej => {
-      const idx = ej.dataset.idx;
+      const idx = Number(ej.dataset.idx);
       const llave = `${v.id}|${idx}`;
       const area = ej.querySelector('textarea');
       const guardado = ej.querySelector('.estado-guardado');
+      const contador = ej.querySelector('.contador-palabras');
       const modelo = ej.querySelector('.modelo');
       const boton = ej.querySelector('.ver-modelo');
+      const botonCopiar = ej.querySelector('.copiar-prompt');
+      const avisoCopia = ej.querySelector('.aviso-copia');
+      const copiaManual = ej.querySelector('.copia-manual');
+      const promptManual = ej.querySelector('.prompt-manual');
+      const cerrarManual = ej.querySelector('.cerrar-manual');
+
       if (practicas[llave]) area.value = practicas[llave];
+      contador.textContent = formatearPalabras(contarPalabras(area.value));
+
       let timer = null;
+      let timerCopia = null;
+      let timerAviso = null;
+
       area.addEventListener('input', () => {
+        contador.textContent = formatearPalabras(contarPalabras(area.value));
+        if (area.value.trim() && !avisoCopia.hidden) {
+          avisoCopia.hidden = true;
+          avisoCopia.textContent = '';
+        }
         clearTimeout(timer);
         timer = setTimeout(() => {
           practicas[llave] = area.value;
@@ -493,6 +639,51 @@
           setTimeout(() => { guardado.textContent = ''; }, 1400);
         }, 350);
       });
+
+      botonCopiar.addEventListener('click', async () => {
+        const respuesta = area.value.trim();
+        if (!respuesta) {
+          clearTimeout(timerAviso);
+          avisoCopia.textContent = 'Escribe tu respuesta primero';
+          avisoCopia.hidden = false;
+          anunciar('Escribe tu respuesta primero');
+          timerAviso = setTimeout(() => {
+            avisoCopia.hidden = true;
+            avisoCopia.textContent = '';
+          }, 2400);
+          return;
+        }
+
+        avisoCopia.hidden = true;
+        avisoCopia.textContent = '';
+        const promptTexto = construirPromptRevision(v, v.practica[idx], respuesta);
+        const ok = await copiarAlPortapapeles(promptTexto);
+        if (document.activeElement !== botonCopiar && ok) botonCopiar.focus();
+
+        if (ok) {
+          copiaManual.hidden = true;
+          clearTimeout(timerCopia);
+          botonCopiar.textContent = 'Copiado ✓';
+          botonCopiar.classList.add('copiado');
+          anunciar('Prompt de revisión copiado al portapapeles.');
+          timerCopia = setTimeout(() => {
+            botonCopiar.textContent = TEXTO_COPIAR_PROMPT;
+            botonCopiar.classList.remove('copiado');
+          }, 2000);
+        } else {
+          promptManual.value = promptTexto;
+          copiaManual.hidden = false;
+          promptManual.focus();
+          promptManual.select();
+          anunciar('No se pudo copiar automáticamente. Se abrió el cuadro con el prompt para copiarlo manualmente.');
+        }
+      });
+
+      cerrarManual.addEventListener('click', () => {
+        copiaManual.hidden = true;
+        botonCopiar.focus();
+      });
+
       boton.addEventListener('click', () => {
         const visible = !modelo.hidden;
         modelo.hidden = visible;
@@ -559,15 +750,24 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && estado.abierto) cerrar();
-    if (e.key === '/' && document.activeElement !== buscador) {
+    const activo = document.activeElement;
+    const editando = activo && (activo.tagName === 'INPUT' || activo.tagName === 'TEXTAREA' || activo.isContentEditable);
+    if (e.key === '/' && !editando) {
       e.preventDefault();
       buscador.focus();
     }
   });
 
   let temporizador = null;
+  let ultimoAncho = 0;
+  let ultimoAlto = 0;
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
+      const w = escenario.clientWidth;
+      const h = escenario.clientHeight;
+      if (w === ultimoAncho && (w < 640 || h === ultimoAlto)) return;
+      ultimoAncho = w;
+      ultimoAlto = h;
       clearTimeout(temporizador);
       temporizador = setTimeout(disponer, 140);
     }).observe(escenario);
