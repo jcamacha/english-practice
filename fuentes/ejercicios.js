@@ -143,6 +143,9 @@
     return { escritas: escritas, bien: bien };
   }
 
+  /* Cada tema de gramática es un ámbito del medidor de exigencia. */
+  function ambitoDe(it) { return "en:" + it.mazo; }
+
   /* ---------------- prompt para la IA ---------------- */
 
   /* Este texto es el corazón del método: la app no corrige, arma el encargo
@@ -165,6 +168,7 @@
     L.push("2. ¿Usé bien la estructura objetivo? ¿La tarea quedó cumplida?");
     L.push("3. Naturalidad del inglés: nota de 1 a 5 y qué cambiarías para que suene más nativo.");
     L.push("4. Una versión mejorada, lo más parecida posible a mi frase.");
+    if (window.LIMITE) L.push(window.LIMITE.prompt(ambitoDe(it), "en"));
     return L.join("\n");
   }
 
@@ -259,9 +263,10 @@
 
     html += '<div class="ej-bloque"><label class="ej-interruptor">' +
       '<input type="checkbox" id="ej-chk-pend"' + (estado.soloPendientes ? " checked" : "") + ">" +
-      "Solo lo que marqué para repasar (" + pendientes + ")</label></div>";
+      "Solo lo que se rompió (" + pendientes + ")</label></div>";
 
     html += chuletaHtml();
+    if (window.LIMITE) html += window.LIMITE.panelCurvas("en");
 
     html += '<div class="ej-acciones"><button class="ej-btn primario" id="ej-empezar">Empezar</button>';
     if (tot.escritas) html += '<button class="ej-btn secundario" id="ej-borrar">Borrar historial</button>';
@@ -299,7 +304,7 @@
 
   function tablaPorTema() {
     var html = '<table class="ej-tabla"><tr><th>Tema</th><th style="text-align:right">Tareas</th>' +
-      '<th style="text-align:right">Escritas</th><th style="text-align:right">Me salieron</th></tr>';
+      '<th style="text-align:right">Escritas</th><th style="text-align:right">Aguantaron</th></tr>';
     MAZOS.forEach(function (m) {
       var total = m.items.length, escritas = 0, ok = 0;
       m.items.forEach(function (it) {
@@ -348,7 +353,7 @@
   function pintar() {
     if (!cola.length) {
       raiz.innerHTML = '<div class="ej-cab"><h1>No hay tareas con esos filtros</h1>' +
-        '<p class="ej-sub">Quita filtros o desactiva «solo lo que marqué para repasar».</p></div>' +
+        '<p class="ej-sub">Quita filtros o desactiva «solo lo que se rompió».</p></div>' +
         '<div class="ej-acciones"><button class="ej-btn primario" id="ej-volver">Volver</button></div>';
       document.getElementById("ej-volver").addEventListener("click", inicio);
       return;
@@ -381,6 +386,8 @@
       html += "</div>";
     }
 
+    if (window.LIMITE) html += window.LIMITE.medidor(ambitoDe(t), "en");
+
     html += '<textarea class="ej-libre" id="ej-texto" rows="3" placeholder="Tu frase en inglés…" spellcheck="false"></textarea>';
     html += '<p class="ej-contador" id="ej-contador">0 palabras</p>';
 
@@ -398,11 +405,16 @@
     var area = document.getElementById("ej-texto");
     var btnCopiar = document.getElementById("ej-copiar");
     var contador = document.getElementById("ej-contador");
+    var btnModelos = document.getElementById("ej-modelos-btn");
+    // Al límite (8+) los modelos no se ven hasta haber escrito: primero el intento.
+    var exigente = window.LIMITE && window.LIMITE.nivel(ambitoDe(t)) >= 8;
+    if (exigente) { btnModelos.disabled = true; btnModelos.title = "Primero escribe tu intento"; }
 
     area.addEventListener("input", function () {
       var n = area.value.trim() ? area.value.trim().split(/\s+/).length : 0;
       contador.textContent = n + (n === 1 ? " palabra" : " palabras");
       btnCopiar.disabled = n === 0;
+      if (exigente) btnModelos.disabled = n === 0;
     });
 
     btnCopiar.addEventListener("click", function () {
@@ -448,21 +460,26 @@
       "</ul>" +
       '<p class="ej-explica">' + esc(t.explicacion || "") + "</p>";
 
-    if (!calificado) {
-      html += '<div class="ej-acciones">' +
-        '<button class="ej-btn primario" id="ej-bien">Me salió</button>' +
-        '<button class="ej-btn secundario" id="ej-mal">A repasar</button>' +
-        '<span class="ej-empuja"></span>' +
-        '<button class="ej-btn secundario" id="ej-siguiente">Siguiente →</button></div>';
-    }
+    if (!calificado) html += '<div id="ej-veredicto"></div>';
+    html += '<div class="ej-acciones"><span class="ej-empuja"></span>' +
+      '<button class="ej-btn secundario" id="ej-siguiente">Siguiente →</button></div>';
 
     caja.innerHTML = html;
     caja.classList.remove("ej-oculto");
 
-    var bien = document.getElementById("ej-bien");
-    var mal = document.getElementById("ej-mal");
-    if (bien) bien.addEventListener("click", function () { calificar(true); });
-    if (mal) mal.addEventListener("click", function () { calificar(false); });
+    var ver = document.getElementById("ej-veredicto");
+    if (ver && window.LIMITE) {
+      window.LIMITE.veredicto(ver, ambitoDe(t), "en", function (n, r) {
+        calificar(r === "aguanto");
+        var m = raiz.querySelector(".lim");
+        if (m) m.outerHTML = window.LIMITE.medidor(ambitoDe(t), "en");
+      });
+    } else if (ver) {
+      ver.innerHTML = '<div class="ej-acciones"><button class="ej-btn primario" id="ej-bien">Me salió</button>' +
+        '<button class="ej-btn secundario" id="ej-mal">A repasar</button></div>';
+      document.getElementById("ej-bien").addEventListener("click", function () { calificar(true); });
+      document.getElementById("ej-mal").addEventListener("click", function () { calificar(false); });
+    }
     document.getElementById("ej-siguiente").addEventListener("click", siguiente);
     caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -498,14 +515,14 @@
 
     var html = '<div class="ej-cab"><h1>Ronda terminada</h1></div>';
     html += '<div class="ej-tanteo">' +
-      "<div>Me salieron<strong>" + sesion.ok + "</strong></div>" +
-      "<div>A repasar<strong>" + sesion.pendientes.length + "</strong></div>" +
+      "<div>Aguantaron<strong>" + sesion.ok + "</strong></div>" +
+      "<div>Se rompieron<strong>" + sesion.pendientes.length + "</strong></div>" +
       "<div>Frases<strong>" + total + "</strong></div>" +
       "<div>Precisión<strong>" + pct + "%</strong></div>" +
       "</div>";
 
     if (sesion.pendientes.length) {
-      html += '<p class="ej-rotulo">Para repasar</p>';
+      html += '<p class="ej-rotulo">Puntos de rotura de esta ronda</p>';
       sesion.pendientes.forEach(function (t) {
         html += '<div class="ej-revision">';
         html += '<p class="ref">' + esc(etiquetaNivel(t.nivel)) + " · " + esc(t.consigna || "") + "</p>";
@@ -515,11 +532,11 @@
         html += "</div>";
       });
     } else if (total) {
-      html += '<p class="ej-sub">Sin pendientes en esta ronda. Sube de nivel o cambia de tema.</p>';
+      html += '<p class="ej-sub">Nada se rompió: el límite está más arriba. Sube la exigencia o cambia de tema.</p>';
     }
 
     html += '<div class="ej-acciones">';
-    if (sesion.pendientes.length) html += '<button class="ej-btn primario" id="ej-repetir">Repetir los pendientes</button>';
+    if (sesion.pendientes.length) html += '<button class="ej-btn primario" id="ej-repetir">Volver a las roturas</button>';
     html += '<button class="ej-btn secundario" id="ej-otra">Otra ronda</button>';
     html += '<button class="ej-btn secundario" id="ej-inicio">Cambiar filtros</button>';
     html += "</div>";

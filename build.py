@@ -9,6 +9,11 @@
 #   fuentes/chunks-datos.js dataset de chunks
 #   fuentes/banco-*.js      mazos de creación libre (uno por tema)
 #   fuentes/nube-shell.html CSS y HTML de la nube (copiado del módulo antiguo)
+#   fuentes/limite.js       medidor de exigencia (metodología "al límite")
+#   fuentes/phrasal.js      índice de partículas de phrasal verbs
+#   fuentes/constelacion.js nubes de chino (chunks y hanzi)
+#   fuentes/modulos.css     CSS de medidor, nubes de chino e índice de phrasal
+#   phrasal/datos.js        los 72 phrasal verbs (window.PVERBS)
 #
 # El HTML de la raíz no se edita a mano: se regenera con este script.
 
@@ -87,12 +92,19 @@ datos = "\n".join(partes_datos)
 motor_ejercicios = (fuentes / "ejercicios.js").read_text(encoding="utf-8")
 motor_nube = (fuentes / "nube.js").read_text(encoding="utf-8")
 motor_chino = (fuentes / "chino.js").read_text(encoding="utf-8")
+motor_limite = (fuentes / "limite.js").read_text(encoding="utf-8")
+motor_phrasal = (fuentes / "phrasal.js").read_text(encoding="utf-8")
+motor_constelacion = (fuentes / "constelacion.js").read_text(encoding="utf-8")
+datos_phrasal = (raiz / "phrasal" / "datos.js").read_text(encoding="utf-8")
+css_modulos = (fuentes / "modulos.css").read_text(encoding="utf-8")
 shell = (fuentes / "shell.html").read_text(encoding="utf-8")
 
 # Los marcadores son el contrato con el shell: si falta uno, el motor o los datos
 # no llegan al artefacto y la app se queda en blanco sin error visible.
 for marcador in ["/*__CSS_NUBE__*/", "<!--__HTML_NUBE__-->", "/*__DATOS__*/", "/*__EJERCICIOS__*/",
-                 "/*__NUBE__*/", "/*__CSS_CHINO__*/", "/*__CHINO_DATOS__*/", "/*__CHINO__*/"]:
+                 "/*__NUBE__*/", "/*__CSS_CHINO__*/", "/*__CHINO_DATOS__*/", "/*__CHINO__*/",
+                 "/*__CSS_MODULOS__*/", "/*__LIMITE__*/", "/*__PHRASAL_DATOS__*/", "/*__PHRASAL__*/",
+                 "/*__CONSTELACION__*/"]:
     if marcador not in shell:
         sys.exit(f"build: falta el marcador {marcador} en fuentes/shell.html")
 
@@ -100,7 +112,9 @@ for marcador in ["/*__CSS_NUBE__*/", "<!--__HTML_NUBE__-->", "/*__DATOS__*/", "/
 temporal = raiz / ".agy" / "_check.js"
 temporal.parent.mkdir(exist_ok=True)
 for nombre, texto in [("datos", datos), ("ejercicios", motor_ejercicios), ("nube", motor_nube),
-                      ("chino-datos", datos_chino), ("chino", motor_chino)]:
+                      ("chino-datos", datos_chino), ("chino", motor_chino), ("limite", motor_limite),
+                      ("phrasal", motor_phrasal), ("phrasal-datos", datos_phrasal),
+                      ("constelacion", motor_constelacion)]:
     temporal.write_text(texto, encoding="utf-8")
     r = subprocess.run(["node", "--check", str(temporal)], capture_output=True, text=True)
     if r.returncode != 0:
@@ -115,7 +129,12 @@ salida = (shell
           .replace("/*__NUBE__*/", motor_nube)
           .replace("/*__CSS_CHINO__*/", css_chino)
           .replace("/*__CHINO_DATOS__*/", datos_chino)
-          .replace("/*__CHINO__*/", motor_chino))
+          .replace("/*__CHINO__*/", motor_chino)
+          .replace("/*__CSS_MODULOS__*/", css_modulos)
+          .replace("/*__LIMITE__*/", motor_limite)
+          .replace("/*__PHRASAL_DATOS__*/", datos_phrasal)
+          .replace("/*__PHRASAL__*/", motor_phrasal)
+          .replace("/*__CONSTELACION__*/", motor_constelacion))
 
 destino = raiz / "index.html"
 destino.write_text(salida, encoding="utf-8", newline="\n")

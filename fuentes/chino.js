@@ -5,20 +5,14 @@
 (function () {
   'use strict';
 
-  const VOCAB = window.ZH_VOCAB || [];
   const GRAM = window.ZH_GRAMATICA || [];
   const RAIZ = document.getElementById('mod-chino');
   if (!RAIZ) return;
 
   const CLAVE_PRACTICA = 'zh-practica-v1';
-  const CLAVE_SEG = 'zh-segmento-v1';
 
   const estado = {
-    seg: 'gramatica',
-    tema: GRAM.length ? GRAM[0].tema : '',
-    consulta: '',
-    tipo: 'todos',
-    nivel: 'todos'
+    tema: GRAM.length ? GRAM[0].tema : ''
   };
 
   /* ---------- utilidades ---------- */
@@ -48,10 +42,6 @@
     return hanzi > trozos.length ? hanzi : trozos.length;
   }
 
-  function normalizar(t) {
-    return String(t || '').toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
 
   /* ---------- prompt para la IA ---------- */
 
@@ -76,7 +66,8 @@
       '1. Errores de gramática, orden de la frase, clasificadores y elección de palabra. Cita el fragmento y pon la corrección al lado. Si no hay errores, dilo.',
       '2. Escribe mi respuesta en pinyin con las marcas de tono y revisa si los tonos son los correctos.',
       '3. ¿Respeté el molde y las estructuras pedidas? ¿La tarea quedó cumplida?',
-      '4. Una versión mejorada, lo más parecida posible a mi frase, en hanzi, con pinyin y traducción al español.'
+      '4. Una versión mejorada, lo más parecida posible a mi frase, en hanzi, con pinyin y traducción al español.',
+      window.LIMITE ? window.LIMITE.prompt('zh:' + tema.tema, 'zh') : ''
     ].join('\n');
   }
 
@@ -101,61 +92,6 @@
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(aux);
     listo(ok, texto);
-  }
-
-  /* ---------- vocabulario ---------- */
-
-  function vocabFiltrado() {
-    const q = normalizar(estado.consulta);
-    return VOCAB.filter(v => {
-      if (estado.tipo !== 'todos' && v.tipo !== estado.tipo) return false;
-      if (estado.nivel !== 'todos' && v.nivel !== estado.nivel) return false;
-      if (!q) return true;
-      return normalizar([v.hanzi, v.pinyin, v.es, v.nota].join(' ')).indexOf(q) !== -1;
-    });
-  }
-
-  function tarjetaVocab(v) {
-    const palabras = (v.palabras || []).map(p =>
-      `<li><b lang="zh">${esc(p.zh)}</b><span>${esc(p.py)}</span><em>${esc(p.es)}</em></li>`).join('');
-    return `
-      <article class="zh-vcard" data-tipo="${esc(v.tipo)}" data-id="${esc(v.id)}">
-        <button class="zh-vcard-btn" type="button" aria-expanded="false">
-          <span class="zh-hanzi" lang="zh">${esc(v.hanzi)}</span>
-          <span class="zh-py">${esc(v.pinyin)}</span>
-          <span class="zh-es">${esc(v.es)}</span>
-          <span class="zh-tag">${v.tipo === 'caracter' ? 'carácter' : 'chunk'} · ${esc(v.nivel)}</span>
-        </button>
-        <div class="zh-vcard-detalle" hidden>
-          <p class="zh-nota">${esc(v.nota)}</p>
-          ${palabras ? `<ul class="zh-palabras">${palabras}</ul>` : ''}
-        </div>
-      </article>`;
-  }
-
-  function pintarVocab() {
-    const lista = vocabFiltrado();
-    const caracteres = lista.filter(v => v.tipo === 'caracter').length;
-    const chunks = lista.length - caracteres;
-    return `
-      <div class="zh-barra">
-        <label class="zh-buscador">
-          <span class="sr-only">Buscar carácter, pinyin o significado</span>
-          <input type="search" id="zh-buscar" placeholder="Buscar hanzi, pinyin o significado…" value="${esc(estado.consulta)}" autocomplete="off">
-        </label>
-        <div class="zh-grupo" role="group" aria-label="Tipo de entrada">
-          ${[['todos', 'Todo'], ['caracter', 'Caracteres'], ['chunk', 'Chunks']].map(([k, t]) =>
-            `<button type="button" class="zh-chip" data-tipo-filtro="${k}" aria-pressed="${estado.tipo === k}">${t}</button>`).join('')}
-        </div>
-        <div class="zh-grupo" role="group" aria-label="Nivel HSK">
-          ${[['todos', 'Todo nivel'], ['HSK1', 'HSK1'], ['HSK2', 'HSK2'], ['HSK3', 'HSK3']].map(([k, t]) =>
-            `<button type="button" class="zh-chip" data-nivel-filtro="${k}" aria-pressed="${estado.nivel === k}">${t}</button>`).join('')}
-        </div>
-      </div>
-      <p class="zh-cuenta">${lista.length} entradas · ${caracteres} caracteres · ${chunks} chunks</p>
-      <div class="zh-grid">
-        ${lista.length ? lista.map(tarjetaVocab).join('') : '<p class="zh-vacio">Nada con ese filtro. Prueba con otro nivel o borra la búsqueda.</p>'}
-      </div>`;
   }
 
   /* ---------- gramática ---------- */
@@ -227,6 +163,7 @@
         </div>
 
         <div class="zh-modelos" hidden>${modelosHTML(item)}</div>
+        <div class="zh-veredicto" hidden></div>
         <p class="zh-explicacion"><span>Por qué funciona</span> ${esc(item.explicacion)}</p>
       </article>`;
   }
@@ -245,27 +182,22 @@
         <p class="zh-rotulo">La regla</p>
         <p>${esc(tema.chuleta)}</p>
       </section>
+      ${window.LIMITE ? window.LIMITE.medidor('zh:' + tema.tema, 'zh') : ''}
       <div class="zh-tareas">${items.map(tarjetaTarea).join('')}</div>`;
   }
 
   /* ---------- pintado general ---------- */
 
   function pintar() {
-    const esGram = estado.seg === 'gramatica';
     RAIZ.innerHTML = `
       <div class="zh-marco">
         <header class="zh-cabecera">
-          <p class="zh-marca">中文 · hsk2+</p>
-          <h1>中文, por <em>bloques</em></h1>
-          <p class="zh-sub">Vocabulario de alta frecuencia y gramática desde HSK2. Todo ejercicio es de creación libre: tienes el molde, el vocabulario con pinyin y dos modelos cuando ya has escrito.</p>
+          <p class="zh-marca">语法 · gramática desde hsk2</p>
+          <h1>Frases que <em>aguantan</em></h1>
+          <p class="zh-sub">Cada tema empieza al nivel 10 de exigencia. Escribe sin mirar, copia el prompt para la revisión y registra si tu frase aguantó o dónde se rompió: el medidor baja hasta tu umbral real y vuelve a subir cuando lo superas.</p>
         </header>
-
-        <div class="zh-segmentos" role="tablist" aria-label="Sección de chino">
-          <button type="button" role="tab" data-seg="gramatica" aria-selected="${esGram}">Gramática</button>
-          <button type="button" role="tab" data-seg="vocabulario" aria-selected="${!esGram}">Vocabulario</button>
-        </div>
-
-        <div class="zh-cuerpo">${esGram ? pintarGramatica() : pintarVocab()}</div>
+        ${window.LIMITE ? window.LIMITE.panelCurvas('zh') : ''}
+        <div class="zh-cuerpo">${pintarGramatica()}</div>
       </div>`;
     enlazar();
   }
@@ -273,54 +205,12 @@
   /* ---------- eventos ---------- */
 
   function enlazar() {
-    RAIZ.querySelectorAll('[data-seg]').forEach(b => {
-      b.addEventListener('click', () => {
-        estado.seg = b.dataset.seg;
-        try { localStorage.setItem(CLAVE_SEG, estado.seg); } catch (e) { /* opcional */ }
-        pintar();
-      });
-    });
-
     RAIZ.querySelectorAll('[data-tema]').forEach(b => {
       b.addEventListener('click', () => {
         estado.tema = b.dataset.tema;
         pintar();
         const activo = RAIZ.querySelector('[data-tema][aria-selected="true"]');
         if (activo && activo.scrollIntoView) activo.scrollIntoView({ block: 'nearest', inline: 'center' });
-      });
-    });
-
-    const buscador = RAIZ.querySelector('#zh-buscar');
-    if (buscador) {
-      buscador.addEventListener('input', () => {
-        estado.consulta = buscador.value;
-        const caja = RAIZ.querySelector('.zh-cuerpo');
-        const foco = document.activeElement === buscador;
-        caja.innerHTML = pintarVocab();
-        enlazar();
-        if (foco) {
-          const nuevo = RAIZ.querySelector('#zh-buscar');
-          nuevo.focus();
-          nuevo.setSelectionRange(nuevo.value.length, nuevo.value.length);
-        }
-      });
-    }
-
-    RAIZ.querySelectorAll('[data-tipo-filtro]').forEach(b => {
-      b.addEventListener('click', () => { estado.tipo = b.dataset.tipoFiltro; pintar(); });
-    });
-    RAIZ.querySelectorAll('[data-nivel-filtro]').forEach(b => {
-      b.addEventListener('click', () => { estado.nivel = b.dataset.nivelFiltro; pintar(); });
-    });
-
-    RAIZ.querySelectorAll('.zh-vcard-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        const card = b.closest('.zh-vcard');
-        const detalle = card.querySelector('.zh-vcard-detalle');
-        const abierto = b.getAttribute('aria-expanded') === 'true';
-        b.setAttribute('aria-expanded', String(!abierto));
-        detalle.hidden = abierto;
-        card.classList.toggle('abierta', !abierto);
       });
     });
 
@@ -333,11 +223,17 @@
       const guardado = tarjeta.querySelector('.zh-guardado');
       const contador = tarjeta.querySelector('.zh-contador');
       const modelos = tarjeta.querySelector('.zh-modelos');
+      const veredicto = tarjeta.querySelector('.zh-veredicto');
+      const botonModelos = tarjeta.querySelector('[data-accion="modelos"]');
+      const ambito = 'zh:' + estado.tema;
+      const exigente = window.LIMITE && window.LIMITE.nivel(ambito) >= 8;
+      if (exigente && !area.value.trim()) { botonModelos.disabled = true; botonModelos.title = 'Primero escribe tu intento'; }
       const item = Object.assign({}, buscarItem(id), { tema: temaActual() });
       let temporizador = null;
 
       area.addEventListener('input', () => {
         contador.textContent = `${contarPalabras(area.value)} caracteres`;
+        if (exigente) botonModelos.disabled = !area.value.trim();
         guardado.textContent = 'guardando…';
         clearTimeout(temporizador);
         temporizador = setTimeout(() => {
@@ -350,6 +246,13 @@
       tarjeta.querySelector('[data-accion="modelos"]').addEventListener('click', (e) => {
         modelos.hidden = !modelos.hidden;
         e.currentTarget.textContent = modelos.hidden ? 'Ver modelos' : 'Ocultar modelos';
+        if (!modelos.hidden && veredicto.hidden && window.LIMITE) {
+          veredicto.hidden = false;
+          window.LIMITE.veredicto(veredicto, ambito, 'zh', () => {
+            const m = RAIZ.querySelector('.lim[data-lim="' + ambito + '"]');
+            if (m) m.outerHTML = window.LIMITE.medidor(ambito, 'zh');
+          });
+        }
       });
 
       tarjeta.querySelector('[data-accion="copiar"]').addEventListener('click', () => {
@@ -385,14 +288,9 @@
 
   /* ---------- arranque ---------- */
 
-  try {
-    const previo = localStorage.getItem(CLAVE_SEG);
-    if (previo === 'vocabulario' || previo === 'gramatica') estado.seg = previo;
-  } catch (e) { /* opcional */ }
-
   pintar();
 
   /* La app muestra este módulo en una pestaña: el cromo avisa cuando se abre,
      por si en el futuro hay que recalcular algo con el ancho ya resuelto. */
-  window.CHINO = { pintar: pintar, total: VOCAB.length, temas: GRAM.length };
+  window.CHINO = { pintar: pintar,  temas: GRAM.length };
 })();

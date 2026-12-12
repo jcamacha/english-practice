@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Inglés y chino — práctica</title>
+<script>
+  /* El idioma se aplica antes del primer pintado: sin parpadeo del tema
+     inglés cuando la última sesión quedó en chino. */
+  try { var n0 = JSON.parse(localStorage.getItem("app-nav-v1")); if (n0 && n0.idioma === "zh") document.documentElement.setAttribute("data-idioma", "zh"); } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -39,6 +44,7 @@
     --app-ok: #3ecf8e;
     --app-mal: #ff7b72;
     --app-acento: var(--app-en);
+    --app-acento-texto: var(--app-en-texto);
     --app-aviso: var(--app-dorado);
 
     /* tipografía */
@@ -56,6 +62,21 @@
     --app-medio: .34s;
   }
 
+  /* ---------- el idioma funciona como un tema ----------
+     Cambiar a chino no solo cambia pestañas: el papel se calienta (fondos
+     con un punto de rojo tinta) y el acento pasa del azul al rojo. Todos los
+     módulos leen estos tokens, así que todo cambia a la vez. */
+  html[data-idioma="zh"] {
+    --app-hundido: #0d0a0a;
+    --app-fondo: #110e0d;
+    --app-panel: #1a1513;
+    --app-panel-2: #211a18;
+    --app-linea: #2f2725;
+    --app-linea-2: #3e3431;
+    --app-acento: var(--app-zh);
+    --app-acento-texto: var(--app-zh-texto);
+  }
+
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
 
@@ -69,6 +90,12 @@
     -webkit-font-smoothing: antialiased;
     scrollbar-color: var(--app-linea-2) transparent;
   }
+  body.cz-con-ficha, body.pv-con-ficha { overflow: hidden; }
+
+  /* Transición de idioma: el idioma nuevo entra en un círculo que crece
+     desde el interruptor, como el cambio de tema claro/oscuro. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { z-index: 2; }
 
   ::selection { background: rgba(217, 178, 106, .28); color: var(--app-texto); }
 
@@ -106,7 +133,35 @@
     text-transform: uppercase; color: var(--app-tenue);
   }
 
-  .app-tabs { display: flex; gap: 6px; margin-left: auto; align-items: stretch; }
+  .app-tabs { display: flex; gap: 2px; margin-left: 28px; align-items: stretch; flex: 1; min-width: 0; }
+  .app-tab[hidden] { display: none; }
+  .app-tab .zh-glifo { font-family: var(--app-hanzi); font-size: 1.02rem; margin-right: 6px; color: var(--app-acento-texto); }
+
+  /* ---------- interruptor de idioma (como el de tema) ---------- */
+  .app-idioma {
+    align-self: center; position: relative; flex: 0 0 auto;
+    display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center;
+    width: 92px; height: 36px; padding: 3px; border-radius: 999px; cursor: pointer;
+    background: var(--app-hundido); border: 1px solid var(--app-linea-2);
+    font: inherit; color: var(--app-tenue);
+    transition: border-color var(--app-rapido);
+  }
+  .app-idioma:hover { border-color: var(--app-acento); }
+  .app-idioma-perilla {
+    position: absolute; top: 3px; left: 3px; width: 42px; height: 28px; border-radius: 999px;
+    background: var(--app-acento);
+    box-shadow: 0 0 18px -2px var(--app-acento), inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: transform var(--app-medio) var(--app-ease), background var(--app-medio);
+  }
+  html[data-idioma="zh"] .app-idioma-perilla { transform: translateX(44px); }
+  .app-idioma-op {
+    position: relative; z-index: 1; text-align: center; line-height: 28px; font-size: .78rem; font-weight: 600;
+    letter-spacing: .06em; transition: color var(--app-medio);
+  }
+  .app-idioma-op.zh { font-family: var(--app-hanzi); font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+  html:not([data-idioma="zh"]) .app-idioma-op.en,
+  html[data-idioma="zh"] .app-idioma-op.zh { color: #fff; }
+  .app-idioma-atajo { font-family: var(--app-mono); font-size: .64rem; color: var(--app-tenue); align-self: center; margin-left: -6px; }
 
   /* Pestaña = texto con filete inferior. El filete crece al seleccionarla:
      es el único movimiento del cambio de pestaña en la barra. */
@@ -120,10 +175,9 @@
   }
   .app-tab::after {
     content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px;
-    background: var(--app-en); transform: scaleX(0); transform-origin: left center;
+    background: var(--app-acento); transform: scaleX(0); transform-origin: left center;
     transition: transform var(--app-medio) var(--app-ease);
   }
-  .app-tab[data-vista="chino"]::after { background: var(--app-zh); }
   .app-tab:hover { color: var(--app-texto); background: rgba(255, 255, 255, .025); }
   .app-tab[aria-selected="true"] { color: var(--app-texto); }
   .app-tab[aria-selected="true"]::after { transform: scaleX(1); }
@@ -149,7 +203,7 @@
     pointer-events: none; user-select: none;
   }
   .app-sello-hanzi {
-    font-family: var(--app-hanzi); font-weight: 400;
+    font-family: var(--app-serif); font-style: italic; font-weight: 300;
     font-size: clamp(6rem, 15vw, 10.5rem); line-height: 1;
     color: rgba(217, 178, 106, .07);
     -webkit-text-stroke: 1px rgba(217, 178, 106, .72);
@@ -426,6 +480,7 @@
     .ej-modal:not(.ej-oculto) .ej-modal-caja { animation: app-modal .3s var(--app-ease) backwards; }
 
     .ej-chip:active, .app-tab:active { transform: scale(.97); }
+    html { transition: background-color .4s; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -453,9 +508,16 @@
     .ej-modal { padding: 12px; align-items: flex-end; }
     .ej-modal-caja { padding: 20px 18px; }
   }
-  @media (max-width: 400px) {
+  @media (max-width: 760px) {
     .app-marca { display: none; }
-    .app-tabs { margin-left: 0; flex: 1; justify-content: space-between; }
+    .app-tabs { margin-left: 0; overflow-x: auto; scrollbar-width: none; }
+    .app-idioma-atajo { display: none; }
+  }
+  @media (max-width: 420px) {
+    .app-tab .zh-glifo { display: none; }
+    .app-idioma { width: 80px; }
+    .app-idioma-perilla { width: 36px; }
+    html[data-idioma="zh"] .app-idioma-perilla { transform: translateX(38px); }
   }
   @media (max-width: 620px), (pointer: coarse) {
     .ej-chip, .ej-btn { min-height: var(--app-tactil); }
@@ -468,8 +530,10 @@
      ============================================================ */
 /*__CSS_NUBE__*/
 
-  /* Módulo de chino: vocabulario HSK y gramática de creación libre. */
+  /* Módulo de chino: gramática de creación libre. */
 /*__CSS_CHINO__*/
+
+/*__CSS_MODULOS__*/
 
   /* La nube llegó con su propia cabecera; aquí la sustituye la barra de la app,
      así que ese alto se lo damos al escenario para que respire. */
@@ -506,26 +570,35 @@
 <body>
 
 <header class="app-barra">
-  <div class="app-marca"><span class="app-marca-nombre">Práctica</span><span class="app-marca-meta">en / <span lang="zh">中文</span></span></div>
+  <div class="app-marca"><span class="app-marca-nombre">Práctica</span><span class="app-marca-meta" id="app-marca-meta">english</span></div>
   <nav class="app-tabs" role="tablist" aria-label="Secciones">
-    <button class="app-tab" role="tab" data-vista="ejercicios" aria-selected="true">Ejercicios</button>
-    <button class="app-tab" role="tab" data-vista="nube" aria-selected="false">Nube de chunks</button>
-    <button class="app-tab" role="tab" data-vista="chino" aria-selected="false" lang="zh">中文 · Chino</button>
+    <button class="app-tab" role="tab" data-idioma="en" data-vista="ejercicios" aria-controls="vista-ejercicios">Escritura</button>
+    <button class="app-tab" role="tab" data-idioma="en" data-vista="nube" aria-controls="vista-nube">Chunks</button>
+    <button class="app-tab" role="tab" data-idioma="en" data-vista="phrasal" aria-controls="vista-phrasal">Phrasal verbs</button>
+    <button class="app-tab" role="tab" data-idioma="zh" data-vista="chino" aria-controls="vista-chino"><span class="zh-glifo" lang="zh">语法</span>Gramática</button>
+    <button class="app-tab" role="tab" data-idioma="zh" data-vista="zh-chunks" aria-controls="vista-zh-chunks"><span class="zh-glifo" lang="zh">词块</span>Chunks</button>
+    <button class="app-tab" role="tab" data-idioma="zh" data-vista="zh-hanzi" aria-controls="vista-zh-hanzi"><span class="zh-glifo" lang="zh">汉字</span>Hanzi útiles</button>
   </nav>
+  <span class="app-idioma-atajo" aria-hidden="true"><kbd>L</kbd></span>
+  <button class="app-idioma" id="app-idioma" type="button" role="switch" aria-checked="false" aria-label="Estudiar chino (desactivado: inglés)" title="Cambiar de idioma (L)">
+    <span class="app-idioma-perilla" aria-hidden="true"></span>
+    <span class="app-idioma-op en" aria-hidden="true">EN</span>
+    <span class="app-idioma-op zh" aria-hidden="true" lang="zh">中</span>
+  </button>
 </header>
 
 <div class="app-vistas">
   <section class="app-vista" id="vista-ejercicios" role="tabpanel">
     <div class="ej-marco">
       <div class="app-sello" aria-hidden="true">
-        <span class="app-sello-hanzi" lang="zh">写</span>
-        <span class="app-sello-py">xiě · escribir</span>
+        <span class="app-sello-hanzi" lang="en">&amp;</span>
+        <span class="app-sello-py">and · enlazar ideas</span>
       </div>
       <div id="ej-cuerpo"></div>
       <aside class="app-vacio-historial" aria-label="Tu progreso">
         <p class="ej-rotulo">Tu progreso</p>
         <p class="app-vacio-titulo">Todavía no hay frases escritas.</p>
-        <p class="app-vacio-texto">Cuando termines una tarea, márcala como «Me salió» o «A repasar». Aquí irá apareciendo el recuento por tema y lo que tengas pendiente.</p>
+        <p class="app-vacio-texto">Cada tema empieza en exigencia 10. Tras la revisión de la IA marca si tu frase aguantó o dónde se rompió: aquí irá apareciendo el recuento por tema.</p>
       </aside>
     </div>
   </section>
@@ -536,8 +609,20 @@
     </div>
   </section>
 
-  <section class="app-vista" id="vista-chino" role="tabpanel" hidden>
+  <section class="app-vista" id="vista-phrasal" role="tabpanel" hidden>
+    <div id="mod-phrasal"></div>
+  </section>
+
+  <section class="app-vista" id="vista-chino" role="tabpanel" hidden lang="es">
     <div id="mod-chino"></div>
+  </section>
+
+  <section class="app-vista" id="vista-zh-chunks" role="tabpanel" hidden>
+    <div id="mod-zh-chunks"></div>
+  </section>
+
+  <section class="app-vista" id="vista-zh-hanzi" role="tabpanel" hidden>
+    <div id="mod-zh-hanzi"></div>
   </section>
 </div>
 
@@ -553,7 +638,13 @@
 </div>
 
 <script>
+/*__LIMITE__*/
+</script>
+<script>
 /*__DATOS__*/
+</script>
+<script>
+/*__PHRASAL_DATOS__*/
 </script>
 <script>
 /*__EJERCICIOS__*/
@@ -568,43 +659,134 @@
 /*__CHINO__*/
 </script>
 <script>
-/* Cromo de navegación. Va al final a propósito: la nube necesita que su motor
-   ya exista para poder pedirle un reajuste al mostrarse. */
+/*__PHRASAL__*/
+</script>
+<script>
+/*__CONSTELACION__*/
+</script>
+<script>
+/* Cromo de navegación. Va al final a propósito: las nubes necesitan que su
+   motor ya exista para poder pedirle un reajuste al mostrarse.
+
+   Dos niveles: el idioma (interruptor, como un tema claro/oscuro) y, dentro
+   de cada idioma, sus pestañas. Cada idioma recuerda su última pestaña. */
 (function () {
   "use strict";
+  var CLAVE = "app-nav-v1";
+  var raizHtml = document.documentElement;
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".app-tab"));
-  var vistas = {
-    ejercicios: document.getElementById("vista-ejercicios"),
-    nube: document.getElementById("vista-nube"),
-    chino: document.getElementById("vista-chino")
-  };
+  var interruptor = document.getElementById("app-idioma");
+  var meta = document.getElementById("app-marca-meta");
   var titulos = {
-    ejercicios: "Inglés y chino — práctica",
-    nube: "Chunks — la nube",
-    chino: "中文 — práctica de chino"
+    ejercicios: "Escritura — inglés",
+    nube: "Chunks — inglés",
+    phrasal: "Phrasal verbs — inglés",
+    chino: "语法 — gramática china",
+    "zh-chunks": "词块 — chunks de chino",
+    "zh-hanzi": "汉字 — hanzi útiles"
   };
+  var nav = { idioma: "en", en: "ejercicios", zh: "chino" };
+  try { Object.assign(nav, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch (e) { /* nada */ }
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(nav)); } catch (e) { /* nada */ } }
+
+  function reajustar(destino) {
+    // Al desocultar, el escenario pasa de 0×0 a su tamaño real. Se pide el
+    // empaquetado ya y otra vez por si la fuente aún no cargó. Sin
+    // requestAnimationFrame: si la pestaña no es visible, no llega.
+    var f = null;
+    if (destino === "nube" && window.NUBE) f = window.NUBE.disponer;
+    if (destino === "zh-chunks" && window.CONSTELACION && window.CONSTELACION.chunks) f = window.CONSTELACION.chunks.disponer;
+    if (destino === "zh-hanzi" && window.CONSTELACION && window.CONSTELACION.hanzi) f = window.CONSTELACION.hanzi.disponer;
+    if (typeof f !== "function") return;
+    f(); setTimeout(f, 90);
+  }
+
+  function cerrarFichas() {
+    if (window.NUBE && window.NUBE.cerrar) try { window.NUBE.cerrar(); } catch (e) { /* nada */ }
+    if (window.PHRASAL) window.PHRASAL.cerrar();
+    if (window.CONSTELACION) {
+      ["chunks", "hanzi"].forEach(function (k) { if (window.CONSTELACION[k]) window.CONSTELACION[k].cerrar(); });
+    }
+  }
+
+  function mostrar(destino) {
+    tabs.forEach(function (t) {
+      var activa = t.dataset.vista === destino;
+      t.setAttribute("aria-selected", String(activa));
+      t.tabIndex = activa ? 0 : -1;
+    });
+    tabs.forEach(function (t) {
+      var v = document.getElementById("vista-" + t.dataset.vista);
+      if (v) v.hidden = t.dataset.vista !== destino;
+    });
+    document.title = titulos[destino] || document.title;
+    nav[nav.idioma] = destino;
+    guardar();
+    reajustar(destino);
+  }
+
+  function aplicarIdioma(idioma) {
+    cerrarFichas();
+    nav.idioma = idioma;
+    raizHtml.setAttribute("data-idioma", idioma);
+    interruptor.setAttribute("aria-checked", String(idioma === "zh"));
+    interruptor.setAttribute("aria-label", idioma === "zh" ? "Estudiar chino (activado)" : "Estudiar chino (desactivado: inglés)");
+    meta.textContent = idioma === "zh" ? "中文 · hsk2" : "english · b2+";
+    tabs.forEach(function (t) { t.hidden = t.dataset.idioma !== idioma; });
+    var destino = nav[idioma];
+    var existe = tabs.some(function (t) { return t.dataset.vista === destino && t.dataset.idioma === idioma; });
+    if (!existe) destino = idioma === "zh" ? "chino" : "ejercicios";
+    mostrar(destino);
+  }
+
+  function cambiarIdioma(origenX, origenY) {
+    var nuevo = nav.idioma === "zh" ? "en" : "zh";
+    var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || quieto || document.hidden) { aplicarIdioma(nuevo); return; }
+    var r = interruptor.getBoundingClientRect();
+    var x = origenX != null ? origenX : r.left + r.width / 2;
+    var y = origenY != null ? origenY : r.top + r.height / 2;
+    var radio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var t = document.startViewTransition(function () { aplicarIdioma(nuevo); });
+    t.ready.then(function () {
+      raizHtml.animate(
+        { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radio + "px at " + x + "px " + y + "px)"] },
+        { duration: 620, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(function () { /* sin animación */ });
+  }
+
+  interruptor.addEventListener("click", function (e) {
+    cambiarIdioma(e.clientX || null, e.clientY || null);
+  });
 
   tabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      var destino = tab.dataset.vista;
-      tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
-      Object.keys(vistas).forEach(function (k) { vistas[k].hidden = (k !== destino); });
-      document.title = titulos[destino] || document.title;
-
-      // Al mostrarse, el escenario pasa de 0×0 a su tamaño real. El motor ya
-      // escucha ese cambio, pero forzamos un resize por si el observer llega tarde.
-      if (destino === "nube") {
-        // Al desocultar la sección la caja ya tiene medidas: se pide el
-        // empaquetado de inmediato y otra vez por si la fuente aún no cargó.
-        // Nada de requestAnimationFrame: si la pestaña del navegador no está
-        // visible, el repintado no llega y la nube se queda vacía.
-        if (window.NUBE && typeof window.NUBE.disponer === "function") window.NUBE.disponer();
-        setTimeout(function () {
-          if (window.NUBE && typeof window.NUBE.disponer === "function") window.NUBE.disponer();
-        }, 90);
-      }
+    tab.addEventListener("click", function () { mostrar(tab.dataset.vista); });
+    // Flechas entre pestañas visibles (patrón tablist)
+    tab.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      var vis = tabs.filter(function (t) { return !t.hidden; });
+      var i = vis.indexOf(tab) + (e.key === "ArrowRight" ? 1 : -1);
+      var sig = vis[(i + vis.length) % vis.length];
+      sig.focus(); mostrar(sig.dataset.vista);
     });
   });
+
+  // L cambia de idioma; 1-2-3 saltan entre las pestañas del idioma activo.
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
+    if (document.body.classList.contains("cz-con-ficha") || document.body.classList.contains("pv-con-ficha")) return;
+    if (e.key === "l" || e.key === "L") { e.preventDefault(); cambiarIdioma(); return; }
+    if (/^[1-3]$/.test(e.key)) {
+      var vis = tabs.filter(function (t) { return !t.hidden; });
+      var t = vis[Number(e.key) - 1];
+      if (t) { e.preventDefault(); mostrar(t.dataset.vista); }
+    }
+  });
+
+  aplicarIdioma(nav.idioma === "zh" ? "zh" : "en");
 })();
 </script>
 </body>
