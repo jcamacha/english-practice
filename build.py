@@ -122,4 +122,5 @@ destino.write_text(salida, encoding="utf-8", newline="\n")
 
 print(f"ok: {destino} ({destino.stat().st_size / 1024:.0f} KB)")
 print(f"mazos: {len(list(fuentes.glob('banco-*.js')))} · archivos de chunks: {len(archivos_chunks)}")
-print(f"chino: {datos_chino.count('id: \'')} entradas de vocabulario y tareas embebidas")
+entradas_chino = datos_chino.count("id: '")
+print(f"chino: {entradas_chino} entradas de vocabulario y tareas embebidas")

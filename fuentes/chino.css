@@ -1,84 +1,112 @@
 /* Módulo de chino (vocabulario + gramática HSK2). Prefijo zh- para no chocar con
    las clases del módulo de ejercicios (ej-) ni con las de la nube.
-   Los tokens salen del cromo: si cambia la paleta, esto la sigue. */
+   Los tokens salen del cromo: si cambia la paleta, esto la sigue.
+
+   Es la sección más cuidada de la app: el hanzi manda. Tiene el mayor cuerpo
+   de letra, el mayor interlineado y el aire más generoso; el pinyin va siempre
+   en mono dorado, justo debajo, para que se lea como su sombra fonética. */
 
 #mod-chino {
   --zh-fondo: var(--app-fondo);
+  --zh-hundido: var(--app-hundido);
   --zh-panel: var(--app-panel);
-  --zh-panel2: #171c22;
+  --zh-panel2: var(--app-panel-2);
   --zh-linea: var(--app-linea);
+  --zh-linea2: var(--app-linea-2);
   --zh-texto: var(--app-texto);
+  --zh-cuerpo: var(--app-cuerpo);
   --zh-tenue: var(--app-tenue);
-  --zh-acento: #c8443a;
-  --zh-acento-suave: rgba(200, 68, 58, .14);
-  --zh-dorado: #d9b26a;
-  --zh-display: "Fraunces", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
-  --zh-hanzi: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --zh-acento: var(--app-zh);                 /* solo relleno o filete */
+  --zh-acento-texto: var(--app-zh-texto);     /* versión legible en letra pequeña */
+  --zh-acento-suave: rgba(200, 68, 58, .13);
+  --zh-acento-borde: rgba(200, 68, 58, .55);
+  --zh-dorado: var(--app-dorado);
+  --zh-tinta: #f2e9da;                        /* blanco cálido para hanzi largo, 15:1 */
+  --zh-display: var(--app-serif), "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", serif;
+  --zh-hanzi: var(--app-hanzi);
   --zh-mono: var(--app-mono);
+  --zh-ease: var(--app-ease);
   height: 100%;
 }
+
+/* [hidden] del navegador pierde contra cualquier display de autor
+   (p. ej. .zh-modelos { display: grid }): aquí se impone siempre. */
+#mod-chino [hidden] { display: none !important; }
+
+#mod-chino :focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 2px; }
 
 .zh-marco {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 30px 24px 80px;
+  scrollbar-width: thin;
+  padding: 52px 28px 100px;
   max-width: 1080px;
   margin: 0 auto;
 }
 
 /* ---------- cabecera ---------- */
 
-.zh-cabecera { margin-bottom: 22px; }
+.zh-cabecera {
+  margin-bottom: 30px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--zh-linea);
+}
 .zh-marca {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   font-family: var(--zh-mono);
   font-size: .72rem;
-  letter-spacing: .16em;
+  letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--zh-dorado);
 }
 .zh-cabecera h1 {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   font-family: var(--zh-display);
-  font-weight: 400;
-  font-size: clamp(1.7rem, 4vw, 2.5rem);
-  line-height: 1.15;
-  letter-spacing: -.01em;
+  font-weight: 300;
+  font-size: clamp(2.4rem, 6vw, 3.7rem);
+  line-height: 1.02;
+  letter-spacing: -.025em;
 }
-.zh-cabecera h1 em { font-style: italic; color: var(--zh-dorado); }
+/* El énfasis del titular es tipográfico (cursiva), no de color. */
+.zh-cabecera h1 em { font-style: italic; color: inherit; }
 .zh-sub {
   margin: 0;
-  max-width: 62ch;
+  max-width: 60ch;
   color: var(--zh-tenue);
-  font-size: .92rem;
+  font-size: .95rem;
+  line-height: 1.65;
 }
 
 /* ---------- segmentos ---------- */
 
 .zh-segmentos {
   display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  margin-bottom: 22px;
-  border: 1px solid var(--zh-linea);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 30px;
+  border: 1px solid var(--zh-linea2);
   border-radius: 999px;
-  background: var(--zh-panel);
+  background: var(--zh-hundido);
 }
 .zh-segmentos button {
   font: inherit;
-  font-size: .85rem;
-  padding: 7px 18px;
+  font-size: .9rem;
+  font-weight: 500;
+  min-height: 40px;
+  padding: 0 22px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #9aa5b1;
+  color: var(--zh-tenue);
   cursor: pointer;
+  transition: background .2s, color .2s;
 }
+.zh-segmentos button:hover { color: var(--zh-texto); }
+/* blanco sobre #c8443a = 4.8:1 */
 .zh-segmentos button[aria-selected="true"] {
-  background: var(--zh-panel2);
-  color: var(--zh-texto);
-  box-shadow: inset 0 0 0 1px #2c333c;
+  background: var(--zh-acento);
+  color: #fff;
 }
 
 /* ---------- barra de filtros ---------- */
@@ -87,68 +115,103 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .zh-buscador { flex: 1 1 260px; }
 .zh-buscador input {
   width: 100%;
+  min-height: 42px;
   font: inherit;
-  font-size: .9rem;
-  padding: 9px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
+  font-size: .95rem;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
   color: var(--zh-texto);
+  transition: border-color .16s, box-shadow .16s;
 }
-.zh-buscador input:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
-.zh-grupo { display: flex; gap: 5px; flex-wrap: wrap; }
+.zh-buscador input::placeholder { color: var(--zh-tenue); }
+.zh-buscador input:focus-visible {
+  outline: none;
+  border-color: var(--zh-dorado);
+  box-shadow: 0 0 0 1px var(--zh-dorado);
+}
+.zh-grupo { display: flex; gap: 6px; flex-wrap: wrap; }
 .zh-chip {
   font: inherit;
-  font-size: .78rem;
-  padding: 6px 12px;
+  font-size: .82rem;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--zh-linea);
+  border: 1px solid var(--zh-linea2);
   background: transparent;
-  color: #98a3af;
+  color: var(--zh-cuerpo);
   cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
 }
+.zh-chip:hover { border-color: var(--zh-acento-borde); color: var(--zh-texto); }
 .zh-chip[aria-pressed="true"] {
   background: var(--zh-acento-suave);
-  border-color: #6d3129;
-  color: #f0c9c2;
+  border-color: var(--zh-acento);
+  color: var(--zh-texto);
 }
 .zh-cuenta {
-  margin: 0 0 16px;
+  margin: 0 0 22px;
   font-family: var(--zh-mono);
-  font-size: .74rem;
-  letter-spacing: .06em;
+  font-size: .72rem;
+  letter-spacing: .08em;
   color: var(--zh-tenue);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- rejilla de vocabulario ---------- */
+/* ---------- rejilla de vocabulario ----------
+   Jerarquía: un carácter ocupa una celda; un chunk (varias sílabas) ocupa
+   dos, así la rejilla alterna ritmos en vez de clonar tarjetas iguales. */
 
 .zh-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-auto-flow: dense;
+  gap: 12px;
 }
 
 .zh-vcard {
+  position: relative;
   border: 1px solid var(--zh-linea);
   border-radius: 12px;
   background: var(--zh-panel);
   overflow: hidden;
-  transition: border-color .15s, transform .15s;
+  transition: border-color .2s, background .2s, transform .25s var(--zh-ease);
 }
-.zh-vcard:hover { border-color: #37414d; }
-.zh-vcard.abierta { border-color: #6d3129; grid-column: 1 / -1; }
+/* filete superior rojo que se dibuja al pasar o al abrir */
+.zh-vcard::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 2px;
+  background: var(--zh-acento);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s var(--zh-ease);
+  pointer-events: none;
+}
+.zh-vcard:hover,
+.zh-vcard:focus-within { border-color: var(--zh-linea2); background: var(--zh-panel2); }
+.zh-vcard:hover::before,
+.zh-vcard:focus-within::before,
+.zh-vcard.abierta::before { transform: scaleX(1); }
+.zh-vcard[data-tipo="chunk"] { grid-column: span 2; }
+.zh-vcard.abierta { grid-column: 1 / -1; border-color: var(--zh-acento-borde); background: var(--zh-panel2); }
 
 .zh-vcard-btn {
   display: grid;
-  gap: 2px;
+  align-content: start;
+  gap: 4px;
   width: 100%;
-  padding: 16px 14px 13px;
+  height: 100%;
+  min-height: 150px;
+  padding: 22px 18px 16px;
   background: transparent;
   border: 0;
   color: inherit;
@@ -156,189 +219,255 @@
   text-align: left;
   cursor: pointer;
 }
+#mod-chino .zh-vcard-btn:focus-visible { outline-offset: -3px; border-radius: 11px; }
+
 .zh-hanzi {
   font-family: var(--zh-hanzi);
-  font-size: 2.4rem;
-  line-height: 1.1;
+  font-weight: 400;
+  font-size: 3rem;
+  line-height: 1.15;
   letter-spacing: .02em;
+  color: var(--zh-texto);
+  margin-bottom: 8px;
 }
+.zh-vcard[data-tipo="chunk"] .zh-hanzi { font-size: 2.2rem; letter-spacing: .08em; }
 .zh-py {
   font-family: var(--zh-mono);
-  font-size: .82rem;
+  font-size: .86rem;
+  letter-spacing: .02em;
   color: var(--zh-dorado);
 }
-.zh-es { font-size: .84rem; color: #cfd8e3; }
+.zh-es { font-size: .9rem; line-height: 1.45; color: var(--zh-cuerpo); }
 .zh-tag {
-  margin-top: 6px;
+  margin-top: 10px;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .1em;
+  font-size: .68rem;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: #6f7b88;
+  color: var(--zh-tenue);
 }
 
-.zh-vcard-detalle {
-  padding: 0 14px 15px;
-  border-top: 1px solid var(--zh-linea);
-  margin-top: 1px;
-  padding-top: 12px;
+/* Tarjeta abierta: el hanzi crece y se pone a la izquierda, como entrada
+   de diccionario; pinyin, significado y nivel a su derecha. */
+.zh-vcard.abierta .zh-vcard-btn {
+  grid-template-columns: auto 1fr;
+  column-gap: 26px;
+  align-content: center;
+  min-height: 0;
+  padding: 26px 24px 20px;
 }
-.zh-nota { margin: 0 0 10px; font-size: .85rem; color: #b9c4d0; }
+.zh-vcard.abierta .zh-hanzi {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  font-size: 4.4rem;
+  line-height: 1;
+  margin: 0;
+}
+.zh-vcard.abierta[data-tipo="chunk"] .zh-hanzi { font-size: 3.2rem; }
+.zh-vcard.abierta .zh-py { font-size: 1rem; align-self: end; }
+.zh-vcard.abierta .zh-es { font-size: 1rem; color: var(--zh-texto); }
+.zh-vcard.abierta .zh-tag { margin-top: 4px; }
+
+.zh-vcard-detalle {
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--zh-linea);
+}
+.zh-nota { margin: 0 0 14px; max-width: 70ch; font-size: .92rem; line-height: 1.65; color: var(--zh-cuerpo); }
 .zh-palabras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .zh-palabras li {
-  display: flex; align-items: baseline; gap: 7px;
-  padding: 5px 10px;
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 8px 12px;
   border: 1px solid var(--zh-linea);
   border-radius: 8px;
-  background: #0e1116;
-  font-size: .82rem;
+  background: var(--zh-hundido);
+  font-size: .85rem;
 }
-.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.05rem; font-weight: 400; }
-.zh-palabras span { font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-dorado); }
+.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.25rem; font-weight: 400; color: var(--zh-texto); }
+.zh-palabras span { font-family: var(--zh-mono); font-size: .76rem; color: var(--zh-dorado); }
 .zh-palabras em { font-style: normal; color: var(--zh-tenue); }
 
 /* ---------- gramática ---------- */
 
 .zh-temas {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   overflow-x: auto;
-  padding: 2px 2px 14px;
-  margin-bottom: 6px;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 16px;
+  margin-bottom: 10px;
   scrollbar-width: thin;
 }
 .zh-tema {
+  position: relative;
   flex: 0 0 auto;
   display: grid;
-  gap: 3px;
+  gap: 4px;
+  min-width: 148px;
+  min-height: var(--app-tactil);
   text-align: left;
-  padding: 10px 14px;
+  padding: 12px 16px 14px;
   border: 1px solid var(--zh-linea);
   border-radius: 10px;
   background: var(--zh-panel);
-  color: #a9b4c0;
+  color: var(--zh-cuerpo);
   font: inherit;
   cursor: pointer;
-  transition: border-color .15s, background .15s;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: border-color .2s, background .2s;
 }
-.zh-tema b { font-weight: 600; font-size: .88rem; color: #dbe3eb; font-family: var(--zh-display); }
-.zh-tema span { font-size: .72rem; color: #7e8996; }
-.zh-tema:hover { border-color: #37414d; }
-.zh-tema[aria-selected="true"] {
-  border-color: #6d3129;
-  background: var(--zh-acento-suave);
+.zh-tema::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: var(--zh-acento);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s var(--zh-ease);
 }
-.zh-tema[aria-selected="true"] b { color: #f3d9d4; }
+.zh-tema b { font-weight: 400; font-size: 1.02rem; color: var(--zh-texto); font-family: var(--zh-display); }
+.zh-tema span { font-family: var(--zh-mono); font-size: .7rem; letter-spacing: .04em; color: var(--zh-tenue); }
+.zh-tema:hover { border-color: var(--zh-linea2); background: var(--zh-panel2); }
+.zh-tema[aria-selected="true"] { border-color: var(--zh-acento-borde); background: var(--zh-acento-suave); }
+.zh-tema[aria-selected="true"]::after { transform: scaleX(1); }
+.zh-tema[aria-selected="true"] span { color: var(--zh-acento-texto); }
 
+/* La regla del tema, como cita destacada de un libro de texto. */
 .zh-chuleta {
-  border-left: 3px solid var(--zh-dorado);
-  padding: 2px 0 2px 16px;
-  margin: 0 0 20px;
+  border-left: 2px solid var(--zh-dorado);
+  padding: 4px 0 4px 22px;
+  margin: 10px 0 36px;
 }
-.zh-chuleta p:last-child { margin: 4px 0 0; font-size: .95rem; color: #d3dbe4; max-width: 70ch; }
+.zh-chuleta p:last-child {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  font-family: var(--zh-display);
+  font-weight: 300;
+  font-size: clamp(1.12rem, 2.4vw, 1.32rem);
+  line-height: 1.55;
+  color: var(--zh-texto);
+}
 
 .zh-rotulo {
   margin: 0;
   font-family: var(--zh-mono);
   font-size: .68rem;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #7e8996;
+  color: var(--zh-tenue);
 }
 
-.zh-tareas { display: grid; gap: 18px; }
+.zh-tareas { display: grid; gap: 24px; }
 
 .zh-tarea {
   border: 1px solid var(--zh-linea);
   border-radius: 14px;
   background: var(--zh-panel);
-  padding: 20px 20px 18px;
+  padding: 28px 28px 24px;
+  transition: border-color .2s;
 }
+.zh-tarea:focus-within { border-color: var(--zh-linea2); }
 
-.zh-tarea-cab { margin-bottom: 14px; }
+.zh-tarea-cab { margin-bottom: 20px; }
 .zh-consigna {
-  margin: 0 0 6px;
-  font-size: 1.04rem;
-  line-height: 1.45;
-  color: #eef2f6;
+  margin: 0 0 8px;
+  max-width: 48ch;
   font-family: var(--zh-display);
+  font-weight: 400;
+  font-size: clamp(1.15rem, 2.6vw, 1.36rem);
+  line-height: 1.4;
+  color: var(--zh-texto);
 }
-.zh-contexto { margin: 0; font-size: .86rem; color: var(--zh-tenue); }
+.zh-contexto { margin: 0; max-width: 64ch; font-size: .9rem; line-height: 1.6; color: var(--zh-tenue); }
 
+/* El molde es el centro de la tarea: hoja de práctica con filete rojo. */
 .zh-molde-caja {
-  border: 1px dashed #3a4350;
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: #0b0e12;
-  margin-bottom: 14px;
+  position: relative;
+  border: 1px solid var(--zh-linea);
+  border-left: 2px solid var(--zh-acento);
+  border-radius: 4px 10px 10px 4px;
+  padding: 16px 20px 18px;
+  background: var(--zh-hundido);
+  margin-bottom: 20px;
 }
 .zh-molde {
-  margin: 5px 0 0;
+  margin: 8px 0 0;
   font-family: var(--zh-hanzi);
-  font-size: 1.3rem;
-  line-height: 1.5;
-  letter-spacing: .02em;
-  color: #f2e6d2;
+  font-size: 1.6rem;
+  line-height: 1.6;
+  letter-spacing: .04em;
+  color: var(--zh-tinta);
 }
 
-.zh-objetivo { margin-bottom: 14px; }
-.zh-objetivo ul { margin: 6px 0 0; padding-left: 18px; }
-.zh-objetivo li { font-size: .85rem; color: #b9c4d0; }
+.zh-objetivo { margin-bottom: 20px; }
+.zh-objetivo ul { margin: 8px 0 0; padding-left: 18px; }
+.zh-objetivo li { margin: 0 0 4px; font-size: .92rem; line-height: 1.55; color: var(--zh-cuerpo); }
+.zh-objetivo li::marker { color: var(--zh-acento); }
 
 .zh-vocab {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 16px;
-  font-size: .86rem;
+  margin-bottom: 22px;
+  font-size: .88rem;
 }
 .zh-vocab caption {
   text-align: left;
   font-family: var(--zh-mono);
   font-size: .68rem;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #7e8996;
-  padding-bottom: 6px;
+  color: var(--zh-tenue);
+  padding-bottom: 10px;
 }
 .zh-vocab th {
   text-align: left;
-  font-weight: 500;
-  font-size: .7rem;
-  letter-spacing: .08em;
+  font-family: var(--zh-mono);
+  font-weight: 400;
+  font-size: .66rem;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: #7e8996;
-  border-bottom: 1px solid var(--zh-linea);
-  padding: 0 8px 6px 0;
+  color: var(--zh-tenue);
+  border-bottom: 1px solid var(--zh-linea2);
+  padding: 0 12px 8px 0;
 }
 .zh-vocab td {
-  padding: 6px 8px 6px 0;
-  border-bottom: 1px solid #1d2228;
-  color: #cfd8e3;
-  vertical-align: top;
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--zh-linea);
+  color: var(--zh-cuerpo);
+  vertical-align: baseline;
 }
 .zh-vocab td:first-child {
   font-family: var(--zh-hanzi);
-  font-size: 1.15rem;
-  color: #fff;
+  font-size: 1.3rem;
+  color: var(--zh-tinta);
   white-space: nowrap;
 }
-.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .8rem; color: var(--zh-dorado); white-space: nowrap; }
 
-.zh-campo { display: block; margin-bottom: 12px; }
+.zh-campo { display: block; margin-bottom: 14px; }
 .zh-campo textarea {
+  display: block;
   width: 100%;
-  margin-top: 6px;
-  padding: 12px;
+  min-height: 128px;
+  margin-top: 10px;
+  padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
-  color: #eef2f6;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
+  color: var(--zh-tinta);
   font-family: var(--zh-hanzi), var(--zh-mono);
-  font-size: 1.02rem;
-  line-height: 1.6;
+  font-size: 1.22rem;
+  line-height: 1.8;
   resize: vertical;
+  transition: border-color .16s, box-shadow .16s;
 }
-.zh-campo textarea:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+.zh-campo textarea::placeholder { color: var(--zh-tenue); font-size: 1rem; }
+#mod-chino .zh-campo textarea:focus-visible {
+  outline: none;
+  border-color: var(--zh-dorado);
+  box-shadow: 0 0 0 1px var(--zh-dorado);
+}
 
 .zh-acciones {
   display: flex;
@@ -346,117 +475,231 @@
   align-items: center;
   gap: 10px;
 }
+/* Acción principal: relleno rojo (el acento solo como relleno), texto blanco 4.8:1. */
 .zh-btn {
   font: inherit;
-  font-size: .85rem;
+  font-size: .9rem;
   font-weight: 500;
-  padding: 9px 16px;
+  min-height: 40px;
+  padding: 0 18px;
   border-radius: 9px;
-  border: 1px solid #6d3129;
-  background: #2a1614;
-  color: #f0c9c2;
+  border: 1px solid var(--zh-acento);
+  background: var(--zh-acento);
+  color: #fff;
   cursor: pointer;
-  transition: background .15s, border-color .15s;
+  transition: background .16s, border-color .16s, color .16s, transform .16s;
 }
-.zh-btn:hover { background: #3a1c19; }
+.zh-btn:hover { background: #ad3a31; border-color: #ad3a31; }
+.zh-btn:active { transform: translateY(1px); }
 .zh-btn.secundario {
   background: transparent;
-  border-color: #333c46;
-  color: #b9c4d0;
+  border-color: var(--zh-linea2);
+  color: var(--zh-cuerpo);
 }
-.zh-btn.secundario:hover { background: #171c22; }
-.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; color: #6fbf9a; }
-.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: #7e8996; }
+.zh-btn.secundario:hover { background: transparent; border-color: var(--zh-tenue); color: var(--zh-texto); }
+.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; letter-spacing: .06em; color: var(--app-ok); }
+.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-tenue); font-variant-numeric: tabular-nums; }
 
 .zh-aviso {
-  margin: 12px 0 0;
-  font-size: .84rem;
-  color: #ffd479;
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--zh-dorado);
+  font-size: .88rem;
+  line-height: 1.55;
+  color: var(--zh-dorado);
 }
-.zh-manual { margin-top: 12px; }
-.zh-manual p { margin: 0 0 6px; font-size: .82rem; color: var(--zh-tenue); }
+/* Copia manual: un recuadro discontinuo dorado, se lee como "tarea pendiente". */
+.zh-manual {
+  margin-top: 16px;
+  padding: 14px 16px 16px;
+  border: 1px dashed rgba(217, 178, 106, .55);
+  border-radius: 10px;
+}
+.zh-manual p { margin: 0 0 10px; font-size: .86rem; color: var(--zh-cuerpo); }
 .zh-manual-texto {
   width: 100%;
-  padding: 10px;
-  border-radius: 9px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
-  color: #cfd8e3;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
+  color: var(--zh-cuerpo);
   font-family: var(--zh-mono);
-  font-size: .76rem;
+  font-size: .78rem;
+  line-height: 1.55;
 }
 
 .zh-modelos {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 20px;
+  padding-top: 20px;
   border-top: 1px solid var(--zh-linea);
 }
 .zh-modelo {
   margin: 0;
-  padding: 12px 14px;
+  padding: 18px 20px 16px;
   border-radius: 10px;
-  background: #0e1116;
-  border: 1px solid #1d2228;
+  background: var(--zh-hundido);
+  border: 1px solid var(--zh-linea);
 }
 .zh-modelo-zh {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   font-family: var(--zh-hanzi);
-  font-size: 1.15rem;
-  line-height: 1.55;
-  color: #fff;
+  font-size: 1.42rem;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  color: var(--zh-tinta);
 }
-.zh-modelo-py { margin: 0 0 4px; font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
-.zh-modelo-es { margin: 0; font-size: .84rem; color: #b9c4d0; }
+.zh-modelo-py { margin: 0 0 6px; font-family: var(--zh-mono); font-size: .8rem; line-height: 1.55; color: var(--zh-dorado); }
+.zh-modelo-es { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--zh-cuerpo); }
 .zh-modelo figcaption {
-  margin-top: 8px;
+  margin-top: 12px;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .12em;
+  font-size: .68rem;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #6f7b88;
+  color: var(--zh-tenue);
 }
 
 .zh-explicacion {
-  margin: 14px 0 0;
-  font-size: .84rem;
-  color: #a9b4c0;
-  border-top: 1px solid #1d2228;
-  padding-top: 12px;
+  margin: 20px 0 0;
+  max-width: 70ch;
+  font-size: .9rem;
+  line-height: 1.65;
+  color: var(--zh-cuerpo);
+  border-top: 1px solid var(--zh-linea);
+  padding-top: 16px;
 }
 .zh-explicacion span {
   display: block;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .12em;
+  font-size: .68rem;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #6f7b88;
-  margin-bottom: 4px;
-}
-
-.zh-vacio {
-  padding: 24px;
-  border: 1px dashed var(--zh-linea);
-  border-radius: 12px;
   color: var(--zh-tenue);
-  font-size: .9rem;
+  margin-bottom: 6px;
 }
 
-/* ---------- móvil ---------- */
+/* ---------- vacío ----------
+   Un 无 (wú, "no hay") grande como marca tipográfica: el hueco se ve
+   intencionado. Va en ::before con texto alternativo vacío. */
+.zh-vacio {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 44px 24px 40px;
+  border: 1px dashed var(--zh-linea2);
+  border-radius: 14px;
+  text-align: center;
+  color: var(--zh-tenue);
+  font-size: .95rem;
+  line-height: 1.6;
+}
+.zh-vacio::before {
+  content: "无";
+  content: "无" / "";
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--zh-hanzi);
+  font-size: 3.6rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--zh-acento);
+}
 
-@media (max-width: 620px) {
-  .zh-marco { padding: 22px 15px 72px; }
-  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-  .zh-hanzi { font-size: 2.1rem; }
-  .zh-tarea { padding: 16px 14px; }
-  .zh-molde { font-size: 1.12rem; }
-  .zh-vocab { font-size: .8rem; }
-  .zh-vocab td:first-child { font-size: 1.02rem; }
-  .zh-acciones .zh-btn { flex: 1 1 auto; }
-  .zh-contador { margin-left: 0; }
+/* ---------- escritorio ancho: la tarea a dos columnas ---------- */
+
+@media (min-width: 900px) {
+  .zh-tarea {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 32px;
+  }
+  .zh-tarea > * { grid-column: 1 / -1; }
+  .zh-tarea > .zh-molde-caja,
+  .zh-tarea > .zh-objetivo { grid-column: 1; }
+  .zh-tarea > .zh-vocab { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
+}
+
+/* ---------- movimiento ----------
+   El motor repinta la rejilla en cada tecla del buscador: mientras el
+   buscador tiene el foco, las tarjetas no se animan. Al cambiar filtro,
+   tema o segmento sí entran escalonadas. Nunca "forwards". */
+
+@keyframes zh-sube { from { opacity: 0; transform: translateY(12px); } }
+@keyframes zh-aparece { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zh-grid > .zh-vcard {
+    animation: zh-sube .44s var(--zh-ease) backwards;
+    animation-delay: calc(var(--zh-i, 12) * 26ms);
+  }
+  .zh-grid > .zh-vcard:nth-child(1) { --zh-i: 0; }
+  .zh-grid > .zh-vcard:nth-child(2) { --zh-i: 1; }
+  .zh-grid > .zh-vcard:nth-child(3) { --zh-i: 2; }
+  .zh-grid > .zh-vcard:nth-child(4) { --zh-i: 3; }
+  .zh-grid > .zh-vcard:nth-child(5) { --zh-i: 4; }
+  .zh-grid > .zh-vcard:nth-child(6) { --zh-i: 5; }
+  .zh-grid > .zh-vcard:nth-child(7) { --zh-i: 6; }
+  .zh-grid > .zh-vcard:nth-child(8) { --zh-i: 7; }
+  .zh-grid > .zh-vcard:nth-child(9) { --zh-i: 8; }
+  .zh-grid > .zh-vcard:nth-child(10) { --zh-i: 9; }
+  .zh-grid > .zh-vcard:nth-child(11) { --zh-i: 10; }
+  .zh-grid > .zh-vcard:nth-child(12) { --zh-i: 11; }
+  .zh-barra:focus-within ~ .zh-grid > .zh-vcard { animation: none; }
+
+  .zh-vcard:hover { transform: translateY(-2px); }
+  .zh-vcard.abierta:hover { transform: none; }
+  .zh-vcard-detalle { animation: zh-sube .32s var(--zh-ease) backwards; }
+
+  .zh-chuleta { animation: zh-aparece .4s ease-out backwards; }
+  .zh-tareas > .zh-tarea { animation: zh-sube .5s var(--zh-ease) backwards; }
+  .zh-tareas > .zh-tarea:nth-child(1) { animation-delay: .06s; }
+  .zh-tareas > .zh-tarea:nth-child(2) { animation-delay: .14s; }
+  .zh-tareas > .zh-tarea:nth-child(3) { animation-delay: .22s; }
+  .zh-tareas > .zh-tarea:nth-child(n+4) { animation-delay: .3s; }
+
+  .zh-modelos { animation: zh-sube .36s var(--zh-ease) backwards; }
+  .zh-aviso, .zh-manual { animation: zh-aparece .25s ease-out backwards; }
+  .zh-vacio { animation: zh-aparece .4s ease-out backwards; }
+  .zh-chip:active, .zh-segmentos button:active, .zh-tema:active { transform: scale(.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zh-vcard, .zh-tema, .zh-btn { transition: none; }
+  .zh-vcard, .zh-tema, .zh-btn, .zh-chip, .zh-segmentos button { transition: none; }
+  .zh-vcard::before, .zh-tema::after { transition: none; }
+  .zh-btn:active { transform: none; }
+}
+
+/* ---------- móvil y táctil ---------- */
+
+@media (max-width: 620px) {
+  .zh-marco { padding: 30px 16px 80px; }
+  .zh-segmentos { display: flex; width: 100%; }
+  .zh-segmentos button { flex: 1 1 0; padding: 0 12px; }
+  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .zh-vcard-btn { min-height: 136px; padding: 18px 14px 14px; }
+  .zh-hanzi { font-size: 2.6rem; }
+  .zh-vcard[data-tipo="chunk"] .zh-hanzi { font-size: 2rem; }
+  .zh-vcard.abierta .zh-vcard-btn { column-gap: 18px; padding: 20px 16px 16px; }
+  .zh-vcard.abierta .zh-hanzi { font-size: 3.4rem; }
+  .zh-vcard.abierta[data-tipo="chunk"] .zh-hanzi { font-size: 2.4rem; }
+  .zh-vcard-detalle { padding: 14px 16px 18px; }
+  .zh-tarea { padding: 20px 16px 18px; }
+  .zh-molde { font-size: 1.34rem; }
+  .zh-molde-caja { padding: 14px 16px 16px; }
+  .zh-vocab { font-size: .84rem; }
+  .zh-vocab td:first-child { font-size: 1.15rem; }
+  .zh-modelo-zh { font-size: 1.26rem; }
+  .zh-acciones .zh-btn { flex: 1 1 auto; }
+  .zh-contador { margin-left: 0; }
+}
+@media (max-width: 340px) {
+  .zh-vcard[data-tipo="chunk"] { grid-column: auto; }
+}
+@media (max-width: 620px), (pointer: coarse) {
+  .zh-chip,
+  .zh-btn,
+  .zh-segmentos button,
+  .zh-buscador input { min-height: var(--app-tactil); }
 }

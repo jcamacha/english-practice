@@ -10,20 +10,50 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
-     Cromo de la app (barra superior y pestañas). Prefijo app-.
+     Dirección: editorial. Un cuaderno de estudio nocturno: titulares
+     en Fraunces, metadatos en mono, filetes finos en lugar de cajas,
+     y el color reservado para decir "inglés" (azul) o "chino" (rojo).
      ============================================================ */
   :root {
+    /* superficies, de más hundida a más elevada */
+    --app-hundido: #0a0c0f;
     --app-fondo: #0d0f12;
     --app-panel: #14181d;
+    --app-panel-2: #191e25;
     --app-linea: #262c34;
-    --app-texto: #e6e8eb;
-    --app-tenue: #8d97a3;
-    --app-acento: #3b6ea5;
+    --app-linea-2: #343c47;
+
+    /* texto (contraste sobre #0d0f12) */
+    --app-texto: #e6e8eb;   /* 15.6:1 */
+    --app-cuerpo: #c3cad3;  /* 11.6:1, párrafos largos sin deslumbrar */
+    --app-tenue: #8d97a3;   /*  6.5:1, secundario y metadatos */
+    --app-dorado: #d9b26a;  /*  9.6:1, acento legible y foco */
+
+    /* idiomas: el acento puro solo como relleno o filete;
+       la variante -texto es la aclarada para letra pequeña */
+    --app-en: #3b6ea5;      /* 3.6:1, solo relleno/borde */
+    --app-en-texto: #8fb4dc;/* 8.8:1 */
+    --app-zh: #c8443a;      /* 4.0:1, solo relleno/borde */
+    --app-zh-texto: #ef9f96;/* 9.3:1 */
+
     --app-ok: #3ecf8e;
     --app-mal: #ff7b72;
-    --app-aviso: #ffd479;
+    --app-acento: var(--app-en);
+    --app-aviso: var(--app-dorado);
+
+    /* tipografía */
+    --app-serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --app-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    --app-hanzi: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+
+    /* ritmo y movimiento */
     --app-barra: 56px;
-    --app-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace;
+    --app-radio: 10px;
+    --app-tactil: 44px;
+    --app-ease: cubic-bezier(.2, .7, .2, 1);
+    --app-rapido: .16s;
+    --app-medio: .34s;
   }
 
   * { box-sizing: border-box; }
@@ -33,191 +63,403 @@
     margin: 0;
     background: var(--app-fondo);
     color: var(--app-texto);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.55 var(--app-sans);
     height: 100dvh;
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--app-linea-2) transparent;
   }
+
+  ::selection { background: rgba(217, 178, 106, .28); color: var(--app-texto); }
+
+  /* Foco visible común. La nube trae su propia regla, más específica. */
+  :focus-visible { outline: 2px solid var(--app-dorado); outline-offset: 2px; }
+  :focus:not(:focus-visible) { outline: none; }
+
+  kbd {
+    font-family: var(--app-mono); font-size: .82em; color: var(--app-texto);
+    border: 1px solid var(--app-linea-2); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 6px; background: var(--app-panel-2);
+  }
+
+  /* ---------- barra superior: cabecera de cuaderno ---------- */
 
   .app-barra {
     height: var(--app-barra);
     display: flex;
-    align-items: center;
+    align-items: stretch;
     gap: 18px;
-    padding: 0 20px;
+    padding: 0 24px;
     border-bottom: 1px solid var(--app-linea);
-    background: #101317;
+    background: var(--app-fondo);
     position: relative;
     z-index: 40;
   }
 
-  .app-marca {
-    display: flex; align-items: center; gap: 9px;
-    font-family: var(--app-mono); font-size: .82rem; letter-spacing: .08em;
-    text-transform: uppercase; color: #b9c4d0;
+  .app-marca { display: flex; align-items: baseline; gap: 10px; align-self: center; white-space: nowrap; }
+  .app-marca-nombre {
+    font-family: var(--app-serif); font-weight: 400; font-size: 1.18rem;
+    letter-spacing: -.01em; color: var(--app-texto);
   }
-  .app-marca i {
-    width: 9px; height: 9px; border-radius: 50%;
-    background: var(--app-acento); display: inline-block;
+  .app-marca-meta {
+    font-family: var(--app-mono); font-size: .7rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--app-tenue);
   }
 
-  .app-tabs { display: flex; gap: 4px; margin-left: auto; }
+  .app-tabs { display: flex; gap: 6px; margin-left: auto; align-items: stretch; }
 
+  /* Pestaña = texto con filete inferior. El filete crece al seleccionarla:
+     es el único movimiento del cambio de pestaña en la barra. */
   .app-tab {
-    font: inherit; font-size: .84rem; padding: 7px 15px; cursor: pointer;
-    background: transparent; color: #98a3af; border: 1px solid transparent;
-    border-radius: 999px; transition: color .12s, background .12s, border-color .12s;
+    position: relative;
+    font: inherit; font-size: .88rem; font-weight: 500;
+    padding: 0 14px; min-height: var(--app-tactil);
+    cursor: pointer; background: transparent; border: 0; border-radius: 6px 6px 0 0;
+    color: var(--app-tenue);
+    transition: color var(--app-rapido), background var(--app-rapido);
   }
-  .app-tab:hover { color: #dbe3eb; }
-  .app-tab[aria-selected="true"] {
-    color: #e8eef6; background: #1b2430; border-color: #2f4459;
+  .app-tab::after {
+    content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px;
+    background: var(--app-en); transform: scaleX(0); transform-origin: left center;
+    transition: transform var(--app-medio) var(--app-ease);
   }
+  .app-tab[data-vista="chino"]::after { background: var(--app-zh); }
+  .app-tab:hover { color: var(--app-texto); background: rgba(255, 255, 255, .025); }
+  .app-tab[aria-selected="true"] { color: var(--app-texto); }
+  .app-tab[aria-selected="true"]::after { transform: scaleX(1); }
+  .app-tab:focus-visible { outline-offset: -4px; }
 
   .app-vistas { height: calc(100dvh - var(--app-barra)); overflow: hidden; }
-  .app-vista { height: 100%; overflow-y: auto; }
+  .app-vista { height: 100%; overflow-y: auto; scrollbar-width: thin; }
   .app-vista[hidden] { display: none; }
 
   /* ============================================================
      Módulo de ejercicios. Prefijo ej- (para no chocar con la nube).
      ============================================================ */
-  .ej-marco { max-width: 760px; margin: 0 auto; padding: 30px 20px 90px; }
+  .ej-marco { position: relative; max-width: 760px; margin: 0 auto; padding: 52px 24px 96px; }
+  #ej-cuerpo { position: relative; z-index: 1; }
 
-  .ej-cab h1 { font-size: 1.15rem; font-weight: 600; margin: 0 0 5px; }
-  .ej-sub { color: var(--app-tenue); font-size: .85rem; margin: 0 0 24px; }
+  /* ---------- la pieza: el sello 写 (xiě, escribir) ----------
+     Solo en la pantalla de inicio. Une las dos lenguas de la app en un
+     único gesto tipográfico: hanzi perfilado en dorado, con su pinyin. */
+  .app-sello { display: none; }
+  .ej-marco:has(#ej-empezar) .app-sello {
+    display: flex; flex-direction: column; align-items: flex-end;
+    position: absolute; top: 34px; right: 24px; z-index: 0;
+    pointer-events: none; user-select: none;
+  }
+  .app-sello-hanzi {
+    font-family: var(--app-hanzi); font-weight: 400;
+    font-size: clamp(6rem, 15vw, 10.5rem); line-height: 1;
+    color: rgba(217, 178, 106, .07);
+    -webkit-text-stroke: 1px rgba(217, 178, 106, .72);
+  }
+  .app-sello-py {
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--app-linea-2);
+    font-family: var(--app-mono); font-size: .72rem; letter-spacing: .12em;
+    color: var(--app-tenue);
+  }
+  .ej-marco:has(#ej-empezar) .ej-cab { padding-right: 13rem; min-height: 12.5rem; }
+
+  /* ---------- cabecera de cada pantalla ---------- */
+
+  .ej-cab { margin: 0 0 34px; padding-bottom: 22px; border-bottom: 1px solid var(--app-linea); }
+  .ej-cab h1 {
+    font-family: var(--app-serif); font-weight: 300;
+    font-size: clamp(2.3rem, 6vw, 3.5rem); line-height: 1.02; letter-spacing: -.025em;
+    margin: 0 0 16px; max-width: 14ch; text-wrap: balance;
+  }
+  .ej-sub {
+    color: var(--app-tenue); font-family: var(--app-mono); font-size: .76rem;
+    letter-spacing: .06em; margin: 0;
+  }
 
   .ej-rotulo {
-    color: var(--app-tenue); font-size: .74rem; text-transform: uppercase;
-    letter-spacing: .09em; margin: 0 0 9px;
+    color: var(--app-tenue); font-family: var(--app-mono); font-size: .7rem; text-transform: uppercase;
+    letter-spacing: .14em; margin: 0 0 12px;
   }
 
-  .ej-bloque { margin: 0 0 20px; }
-  .ej-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .ej-bloque { margin: 0 0 26px; }
+  .ej-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
   .ej-chip {
-    background: var(--app-panel); border: 1px solid var(--app-linea); color: #a9b3bf;
-    border-radius: 999px; padding: 5px 12px; font-size: .79rem; cursor: pointer;
-    font-family: inherit; transition: border-color .12s, color .12s, background .12s;
+    background: transparent; border: 1px solid var(--app-linea-2); color: var(--app-cuerpo);
+    border-radius: 999px; padding: 7px 14px; min-height: 36px; font-size: .84rem; cursor: pointer;
+    font-family: inherit;
+    transition: border-color var(--app-rapido), color var(--app-rapido), background var(--app-rapido), transform var(--app-rapido);
   }
-  .ej-chip:hover { border-color: #3a4350; color: #cfd8e3; }
-  .ej-chip[aria-pressed="true"] { background: #1d2836; border-color: #3d5a80; color: #dbe6f5; }
+  .ej-chip:hover { border-color: var(--app-en); color: var(--app-texto); }
+  .ej-chip[aria-pressed="true"] {
+    background: rgba(59, 110, 165, .2); border-color: var(--app-en); color: var(--app-texto);
+  }
 
-  .ej-interruptor { display: flex; align-items: center; gap: 9px; font-size: .88rem; color: #b6c0cb; cursor: pointer; }
-  .ej-interruptor input { accent-color: var(--app-acento); width: 15px; height: 15px; }
+  .ej-interruptor {
+    display: inline-flex; align-items: center; gap: 12px; min-height: var(--app-tactil);
+    font-size: .92rem; color: var(--app-cuerpo); cursor: pointer;
+  }
+  .ej-interruptor input { accent-color: var(--app-en); width: 18px; height: 18px; margin: 0; }
 
-  .ej-barra { height: 3px; background: #1b2026; border-radius: 2px; overflow: hidden; margin: 0 0 16px; }
-  .ej-barra span { display: block; height: 100%; background: var(--app-acento); transition: width .25s ease; }
+  /* ---------- ronda ---------- */
 
-  .ej-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: .74rem; }
+  .ej-barra { height: 2px; background: var(--app-linea); overflow: hidden; margin: 0 0 22px; }
+  .ej-barra span { display: block; height: 100%; background: var(--app-en); }
+
+  .ej-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 30px;
+    font-family: var(--app-mono); font-size: .72rem;
+  }
   .ej-et {
-    border: 1px solid var(--app-linea); color: #9aa5b1; border-radius: 4px;
-    padding: 2px 8px; text-transform: uppercase; letter-spacing: .07em;
+    border: 1px solid var(--app-linea-2); color: var(--app-cuerpo); border-radius: 4px;
+    padding: 3px 9px; text-transform: uppercase; letter-spacing: .1em;
   }
-  .ej-meta .der { margin-left: auto; color: var(--app-tenue); font-variant-numeric: tabular-nums; }
-  .ej-meta .der b { color: var(--app-ok); font-weight: 600; }
-  .ej-meta .der i { color: var(--app-mal); font-style: normal; font-weight: 600; }
-
-  .ej-consigna {
-    color: var(--app-tenue); font-size: .79rem; text-transform: uppercase;
-    letter-spacing: .08em; margin: 0 0 12px;
-  }
+  .ej-meta .der { margin-left: auto; color: var(--app-tenue); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+  .ej-meta .der b { color: var(--app-ok); font-weight: 500; }
+  .ej-meta .der i { color: var(--app-mal); font-style: normal; font-weight: 500; }
 
   .ej-contexto {
-    color: #7f8b98; font-style: italic; font-size: .93rem; margin: 0 0 12px;
-    border-left: 2px solid #2b333d; padding-left: 12px;
+    color: var(--app-tenue); font-style: italic; font-size: .95rem; margin: 0 0 18px;
+    border-left: 2px solid var(--app-linea-2); padding-left: 14px; max-width: 62ch;
   }
 
-  .ej-enunciado { font-size: 1.12rem; line-height: 1.75; margin: 0 0 18px; }
+  .ej-consigna {
+    color: var(--app-dorado); font-family: var(--app-mono); font-size: .7rem; text-transform: uppercase;
+    letter-spacing: .14em; margin: 0 0 10px;
+  }
 
-  .ej-objetivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .ej-enunciado {
+    font-family: var(--app-serif); font-weight: 400;
+    font-size: clamp(1.3rem, 3.2vw, 1.62rem); line-height: 1.42; letter-spacing: -.008em;
+    margin: 0 0 22px; max-width: 34ch; text-wrap: pretty;
+  }
+
+  .ej-objetivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; }
   .ej-obj {
-    font-family: var(--app-mono); font-size: .74rem; color: #9fb4c9;
-    background: #131a22; border: 1px solid #26313d; border-radius: 5px; padding: 3px 8px;
+    font-family: var(--app-mono); font-size: .74rem; color: var(--app-en-texto);
+    background: rgba(59, 110, 165, .1); border: 1px solid rgba(59, 110, 165, .45);
+    border-radius: 5px; padding: 4px 9px;
   }
 
   .ej-libre {
-    width: 100%; min-height: 105px; background: #0a0c0f; border: 1px solid var(--app-linea);
-    border-radius: 9px; color: var(--app-texto); font: inherit; font-size: 1rem;
-    padding: 12px 14px; resize: vertical; line-height: 1.6;
+    display: block; width: 100%; min-height: 128px; background: var(--app-hundido);
+    border: 1px solid var(--app-linea-2); border-radius: var(--app-radio);
+    color: var(--app-texto); font: inherit; font-size: 1.06rem; line-height: 1.65;
+    padding: 14px 16px; resize: vertical;
+    transition: border-color var(--app-rapido), box-shadow var(--app-rapido);
   }
-  .ej-libre:focus { outline: none; border-color: var(--app-acento); }
-  .ej-contador { font-size: .74rem; color: #5f6b77; margin: 6px 0 0; text-align: right; }
+  .ej-libre::placeholder { color: var(--app-tenue); }
+  .ej-libre:focus, .ej-libre:focus-visible {
+    outline: none; border-color: var(--app-dorado); box-shadow: 0 0 0 1px var(--app-dorado);
+  }
+  .ej-contador {
+    font-family: var(--app-mono); font-size: .72rem; color: var(--app-tenue);
+    margin: 8px 0 0; text-align: right; font-variant-numeric: tabular-nums;
+  }
 
-  .ej-acciones { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 18px; }
+  .ej-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
 
   .ej-btn {
-    font: inherit; font-size: .9rem; border-radius: 7px; padding: 9px 16px;
-    cursor: pointer; border: 1px solid transparent; transition: background .12s, border-color .12s, opacity .12s;
+    font: inherit; font-size: .9rem; font-weight: 500; border-radius: 8px;
+    padding: 9px 18px; min-height: 40px; cursor: pointer; border: 1px solid transparent;
+    transition: background var(--app-rapido), border-color var(--app-rapido), color var(--app-rapido), transform var(--app-rapido);
   }
-  .ej-btn.primario { background: var(--app-acento); color: #fff; border-color: var(--app-acento); }
-  .ej-btn.primario:hover { background: #477fb8; }
-  .ej-btn.secundario { background: transparent; color: #b6c0cb; border-color: var(--app-linea); }
-  .ej-btn.secundario:hover { border-color: #3a4350; color: var(--app-texto); }
-  .ej-btn.copiar { background: #16324a; border-color: #27506f; color: #cfe4f6; }
-  .ej-btn.copiar:hover { background: #1c405e; }
-  .ej-btn.copiado { background: #16392c; border-color: #2a6b4f; color: #9fe9c4; }
-  .ej-btn:disabled { opacity: .38; cursor: not-allowed; }
-  .ej-btn:disabled:hover { background: var(--app-acento); }
+  .ej-btn:active:not(:disabled) { transform: translateY(1px); }
+  /* blanco sobre #3b6ea5 = 5.3:1; el hover oscurece para no bajar de 4.5 */
+  .ej-btn.primario { background: var(--app-en); color: #fff; border-color: var(--app-en); }
+  .ej-btn.primario:hover:not(:disabled) { background: #325f8f; border-color: #325f8f; }
+  .ej-btn.secundario { background: transparent; color: var(--app-cuerpo); border-color: var(--app-linea-2); }
+  .ej-btn.secundario:hover:not(:disabled) { border-color: var(--app-tenue); color: var(--app-texto); }
+  .ej-btn.copiar { background: rgba(59, 110, 165, .16); border-color: var(--app-en); color: var(--app-texto); }
+  .ej-btn.copiar:hover:not(:disabled) { background: rgba(59, 110, 165, .28); }
+  .ej-btn.copiado, .ej-btn.copiado:hover { background: rgba(62, 207, 142, .12); border-color: var(--app-ok); color: var(--app-ok); }
+  .ej-btn:disabled { opacity: .4; cursor: not-allowed; }
 
   .ej-empuja { margin-left: auto; }
 
-  .ej-modelos { margin-top: 20px; border-top: 1px solid var(--app-linea); padding-top: 15px; }
-  .ej-modelos ul { margin: 6px 0 12px; padding-left: 18px; }
-  .ej-modelos li { margin: 0 0 9px; color: #cfd8e3; font-size: .97rem; line-height: 1.55; }
-  .ej-modelos li::marker { color: #7fb0e8; }
-  .ej-explica { color: #b9c2cc; font-size: .92rem; line-height: 1.65; margin: 0; }
-  .ej-pista { color: var(--app-aviso); font-family: var(--app-mono); font-size: .86rem; margin: 0 0 10px; }
+  .ej-modelos { margin-top: 30px; border-top: 1px solid var(--app-linea); padding-top: 22px; }
+  .ej-modelos ul { margin: 0 0 16px; padding: 0; list-style: none; }
+  .ej-modelos li {
+    margin: 0 0 12px; padding-left: 16px; border-left: 2px solid var(--app-en);
+    color: var(--app-texto); font-size: 1.02rem; line-height: 1.55;
+  }
+  .ej-explica { color: var(--app-cuerpo); font-size: .94rem; line-height: 1.7; margin: 0; max-width: 64ch; }
+  .ej-pista { color: var(--app-dorado); font-family: var(--app-mono); font-size: .84rem; margin: 0 0 10px; }
 
-  .ej-chuleta { border: 1px solid var(--app-linea); border-radius: 9px; background: #101317; margin: 0 0 20px; }
-  .ej-chuleta summary { cursor: pointer; padding: 11px 14px; font-size: .86rem; color: #b6c0cb; list-style: none; }
+  /* ---------- chuleta plegable ---------- */
+
+  .ej-chuleta {
+    border: 1px solid var(--app-linea); border-radius: var(--app-radio);
+    background: var(--app-panel); margin: 0 0 26px;
+  }
+  .ej-chuleta summary {
+    display: flex; align-items: center; gap: 12px; min-height: var(--app-tactil);
+    cursor: pointer; padding: 10px 16px; font-size: .92rem; color: var(--app-texto); list-style: none;
+    border-radius: var(--app-radio);
+  }
   .ej-chuleta summary::-webkit-details-marker { display: none; }
-  .ej-chuleta summary::before { content: "▸ "; color: #7fb0e8; font-family: var(--app-mono); font-size: .8em; }
-  .ej-chuleta[open] summary::before { content: "▾ "; }
-  .ej-reglas { padding: 2px 14px 14px; }
-  .ej-regla { border-top: 1px solid #1c2229; padding: 12px 0 4px; }
-  .ej-regla:first-child { border-top: none; }
-  .ej-regla h3 { font-size: .82rem; margin: 0 0 5px; color: #dfe6ee; font-weight: 600; }
-  .ej-regla .formula { font-family: var(--app-mono); font-size: .79rem; color: var(--app-aviso); margin: 0 0 6px; line-height: 1.5; }
-  .ej-regla .nota { font-size: .88rem; color: #aab4bf; margin: 0; line-height: 1.6; }
+  .ej-chuleta summary::before {
+    content: ""; width: 7px; height: 7px; flex: 0 0 auto;
+    border-right: 1.5px solid var(--app-dorado); border-bottom: 1.5px solid var(--app-dorado);
+    transform: rotate(-45deg); transition: transform var(--app-medio) var(--app-ease);
+  }
+  .ej-chuleta[open] summary::before { transform: rotate(45deg); }
+  .ej-chuleta summary:hover { background: rgba(255, 255, 255, .02); }
+  .ej-chuleta summary:focus-visible { outline-offset: -2px; }
+  .ej-reglas { padding: 0 16px 16px; }
+  .ej-regla { border-top: 1px solid var(--app-linea); padding: 14px 0 6px; }
+  .ej-regla h3 { font-family: var(--app-serif); font-size: 1rem; font-weight: 500; margin: 0 0 6px; color: var(--app-texto); }
+  .ej-regla .formula { font-family: var(--app-mono); font-size: .8rem; color: var(--app-dorado); margin: 0 0 6px; line-height: 1.55; }
+  .ej-regla .nota { font-size: .9rem; color: var(--app-cuerpo); margin: 0; line-height: 1.6; }
 
-  .ej-tanteo { display: flex; gap: 26px; margin: 0 0 24px; }
-  .ej-tanteo div { font-size: .76rem; color: var(--app-tenue); text-transform: uppercase; letter-spacing: .08em; }
-  .ej-tanteo strong { display: block; font-size: 1.55rem; color: var(--app-texto); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  /* ---------- resumen ---------- */
 
-  .ej-tabla { width: 100%; border-collapse: collapse; font-size: .86rem; }
-  .ej-tabla th, .ej-tabla td { text-align: left; padding: 6px 0; border-bottom: 1px solid #1e242b; font-weight: 400; }
-  .ej-tabla th { color: var(--app-tenue); font-size: .73rem; text-transform: uppercase; letter-spacing: .08em; }
-  .ej-tabla td.num { text-align: right; font-family: var(--app-mono); font-size: .8rem; }
+  .ej-tanteo {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+    margin: 0 0 36px; border-top: 1px solid var(--app-linea); border-bottom: 1px solid var(--app-linea);
+  }
+  .ej-tanteo div {
+    padding: 16px 16px 18px 0; font-family: var(--app-mono); font-size: .68rem;
+    color: var(--app-tenue); text-transform: uppercase; letter-spacing: .12em;
+  }
+  .ej-tanteo div + div { padding-left: 16px; border-left: 1px solid var(--app-linea); }
+  .ej-tanteo strong {
+    display: block; margin-top: 6px; font-family: var(--app-serif); font-weight: 300;
+    font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1; color: var(--app-texto);
+    letter-spacing: -.02em; text-transform: none; font-variant-numeric: tabular-nums lining-nums;
+  }
 
-  .ej-revision { border-top: 1px solid var(--app-linea); padding: 14px 0; }
-  .ej-revision .ref { font-family: var(--app-mono); font-size: .73rem; color: var(--app-tenue); margin: 0 0 5px; }
-  .ej-revision .fr { font-size: .95rem; margin: 0 0 7px; line-height: 1.5; }
-  .ej-revision .exp { color: #aab4bf; font-size: .89rem; margin: 0; line-height: 1.6; }
+  .ej-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .ej-tabla th, .ej-tabla td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--app-linea); font-weight: 400; }
+  .ej-tabla th { color: var(--app-tenue); font-family: var(--app-mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; }
+  .ej-tabla td { color: var(--app-cuerpo); }
+  .ej-tabla td.num { text-align: right; font-family: var(--app-mono); font-size: .82rem; color: var(--app-texto); font-variant-numeric: tabular-nums; }
+
+  .ej-revision { border-top: 1px solid var(--app-linea); padding: 18px 0 18px 16px; position: relative; }
+  .ej-revision::before {
+    content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 2px; background: var(--app-mal);
+  }
+  .ej-revision .ref { font-family: var(--app-mono); font-size: .7rem; letter-spacing: .08em; color: var(--app-tenue); margin: 0 0 6px; }
+  .ej-revision .fr { font-family: var(--app-serif); font-size: 1.1rem; margin: 0 0 8px; line-height: 1.45; }
+  .ej-revision .exp { color: var(--app-cuerpo); font-size: .9rem; margin: 0; line-height: 1.6; }
+
+  /* ---------- estados vacíos ---------- */
+
+  /* Sin tareas para el filtro: la pantalla entera se lee como un hueco
+     con borde, no como una cabecera sin contenido. */
+  #ej-cuerpo:has(#ej-volver) {
+    border: 1px dashed var(--app-linea-2); border-radius: 14px; padding: 32px 28px 28px;
+  }
+  #ej-cuerpo:has(#ej-volver) .ej-cab { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
+  #ej-cuerpo:has(#ej-volver) .ej-cab h1 { font-size: clamp(1.6rem, 4.5vw, 2.2rem); max-width: 20ch; }
+
+  /* Historial vacío: ocupa el sitio donde luego irá la tabla de progreso. */
+  .app-vacio-historial { display: none; }
+  .ej-marco:has(#ej-empezar):not(:has(#ej-borrar)) .app-vacio-historial {
+    display: block; position: relative; z-index: 1;
+    margin-top: 44px; padding: 22px 0 0; border-top: 1px solid var(--app-linea);
+  }
+  .app-vacio-titulo {
+    margin: 0 0 6px; font-family: var(--app-serif); font-weight: 400; font-size: 1.2rem; color: var(--app-texto);
+  }
+  .app-vacio-texto { margin: 0; max-width: 58ch; font-size: .92rem; line-height: 1.65; color: var(--app-tenue); }
 
   .ej-oculto { display: none !important; }
 
-  /* Modal de copiado manual (respaldo cuando el navegador bloquea el portapapeles) */
+  /* ---------- modal de copiado manual ---------- */
   .ej-modal {
-    position: fixed; inset: 0; background: rgba(5,7,10,.78); z-index: 90;
+    position: fixed; inset: 0; background: rgba(5, 7, 10, .82); z-index: 90;
     display: flex; align-items: center; justify-content: center; padding: 20px;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
   .ej-modal-caja {
-    background: #14181d; border: 1px solid var(--app-linea); border-radius: 12px;
-    padding: 20px; width: min(700px, 100%); max-height: 86dvh; display: flex; flex-direction: column; gap: 12px;
+    background: var(--app-panel); border: 1px solid var(--app-linea-2); border-top: 2px solid var(--app-dorado);
+    border-radius: 14px; padding: 24px; width: min(700px, 100%); max-height: 86dvh;
+    display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 30px 80px -30px #000;
   }
-  .ej-modal-caja h2 { font-size: .95rem; margin: 0; font-weight: 600; }
-  .ej-modal-caja p { margin: 0; font-size: .86rem; color: #aab4bf; }
+  .ej-modal-caja h2 {
+    font-family: var(--app-serif); font-size: 1.45rem; font-weight: 400; letter-spacing: -.01em; margin: 0;
+  }
+  .ej-modal-caja p { margin: 0; font-size: .92rem; line-height: 1.6; color: var(--app-cuerpo); }
   .ej-modal-caja textarea {
-    width: 100%; flex: 1 1 auto; min-height: 240px; background: #0a0c0f;
-    border: 1px solid var(--app-linea); border-radius: 8px; color: #cfd8e3;
-    font-family: var(--app-mono); font-size: .8rem; line-height: 1.5; padding: 11px; resize: vertical;
+    width: 100%; flex: 1 1 auto; min-height: 240px; background: var(--app-hundido);
+    border: 1px solid var(--app-linea-2); border-radius: 8px; color: var(--app-cuerpo);
+    font-family: var(--app-mono); font-size: .8rem; line-height: 1.55; padding: 12px; resize: vertical;
+  }
+  .ej-modal-caja textarea:focus-visible { outline-offset: 1px; }
+  .ej-modal-caja .ej-acciones { margin-top: 2px; justify-content: flex-end; }
+
+  /* ---------- movimiento ----------
+     Solo con prefers-reduced-motion: no-preference. Nunca "forwards":
+     una animación retenida en .app-vista crearía un contexto de apilado
+     que dejaría la ficha fija de la nube por debajo de la barra. */
+  @keyframes app-aparece { from { opacity: 0; } }
+  @keyframes app-sube { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes app-trazo { from { clip-path: inset(0 0 100% 0); opacity: .2; } }
+  @keyframes app-modal { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Entrada de vista: el [hidden] → visible reinicia la animación. */
+    .app-vista:not([hidden]) { animation: app-aparece .3s ease-out backwards; }
+    #vista-ejercicios:not([hidden]) > .ej-marco,
+    #vista-chino:not([hidden]) > #mod-chino { animation: app-sube .42s var(--app-ease) backwards; }
+
+    .ej-marco:has(#ej-empezar) .app-sello-hanzi { animation: app-trazo 1s var(--app-ease) .12s backwards; }
+    .ej-marco:has(#ej-empezar) .app-sello-py { animation: app-aparece .5s ease-out .7s backwards; }
+
+    /* Tarea nueva: entra el enunciado; el campo de texto se queda quieto
+       porque recibe el foco y el usuario puede empezar a escribir ya. */
+    .ej-contexto, .ej-consigna, .ej-enunciado, .ej-objetivos { animation: app-sube .38s var(--app-ease) backwards; }
+    .ej-consigna { animation-delay: .04s; }
+    .ej-enunciado { animation-delay: .08s; }
+    .ej-objetivos { animation-delay: .14s; }
+
+    .ej-modelos:not(.ej-oculto) { animation: app-sube .36s var(--app-ease) backwards; }
+    .ej-chuleta[open] .ej-reglas { animation: app-aparece .28s ease-out backwards; }
+
+    .ej-tanteo > div { animation: app-sube .44s var(--app-ease) backwards; }
+    .ej-tanteo > div:nth-child(2) { animation-delay: .06s; }
+    .ej-tanteo > div:nth-child(3) { animation-delay: .12s; }
+    .ej-tanteo > div:nth-child(4) { animation-delay: .18s; }
+    .ej-revision { animation: app-sube .4s var(--app-ease) .22s backwards; }
+
+    .ej-modal:not(.ej-oculto) { animation: app-aparece .2s ease-out backwards; }
+    .ej-modal:not(.ej-oculto) .ej-modal-caja { animation: app-modal .3s var(--app-ease) backwards; }
+
+    .ej-chip:active, .app-tab:active { transform: scale(.97); }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .app-tab::after, .ej-chuleta summary::before { transition: none; }
+    .ej-btn:active:not(:disabled) { transform: none; }
+  }
+
+  /* ---------- móvil y táctil ---------- */
+
   @media (max-width: 620px) {
-    .app-barra { padding: 0 12px; gap: 10px; }
-    .app-marca { font-size: .72rem; }
-    .app-tab { padding: 6px 11px; font-size: .78rem; }
-    .ej-marco { padding: 20px 15px 70px; }
-    .ej-enunciado { font-size: 1.04rem; }
-    .ej-tanteo { gap: 16px; }
+    .app-barra { padding: 0 10px; gap: 8px; }
+    .app-marca-meta { display: none; }
+    .app-tab { padding: 0 10px; font-size: .84rem; }
+    .app-tab::after { left: 10px; right: 10px; }
+    .ej-marco { padding: 30px 16px 76px; }
+    .ej-marco:has(#ej-empezar) .app-sello { top: 22px; right: 14px; }
+    .app-sello-hanzi { font-size: 5.4rem; }
+    .app-sello-py { font-size: .64rem; margin-top: 6px; padding-top: 5px; }
+    .ej-marco:has(#ej-empezar) .ej-cab { padding-right: 6.5rem; min-height: 0; }
+    .ej-cab { margin-bottom: 26px; }
+    .ej-tanteo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ej-tanteo div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .ej-tanteo div:nth-child(n+3) { border-top: 1px solid var(--app-linea); }
+    #ej-cuerpo:has(#ej-volver) { padding: 24px 18px 20px; }
+    .ej-modal { padding: 12px; align-items: flex-end; }
+    .ej-modal-caja { padding: 20px 18px; }
+  }
+  @media (max-width: 400px) {
+    .app-marca { display: none; }
+    .app-tabs { margin-left: 0; flex: 1; justify-content: space-between; }
+  }
+  @media (max-width: 620px), (pointer: coarse) {
+    .ej-chip, .ej-btn { min-height: var(--app-tactil); }
+    .ej-chip { padding: 10px 16px; }
   }
 
   /* ============================================================
@@ -1602,85 +1844,113 @@
   /* Módulo de chino: vocabulario HSK y gramática de creación libre. */
 /* Módulo de chino (vocabulario + gramática HSK2). Prefijo zh- para no chocar con
    las clases del módulo de ejercicios (ej-) ni con las de la nube.
-   Los tokens salen del cromo: si cambia la paleta, esto la sigue. */
+   Los tokens salen del cromo: si cambia la paleta, esto la sigue.
+
+   Es la sección más cuidada de la app: el hanzi manda. Tiene el mayor cuerpo
+   de letra, el mayor interlineado y el aire más generoso; el pinyin va siempre
+   en mono dorado, justo debajo, para que se lea como su sombra fonética. */
 
 #mod-chino {
   --zh-fondo: var(--app-fondo);
+  --zh-hundido: var(--app-hundido);
   --zh-panel: var(--app-panel);
-  --zh-panel2: #171c22;
+  --zh-panel2: var(--app-panel-2);
   --zh-linea: var(--app-linea);
+  --zh-linea2: var(--app-linea-2);
   --zh-texto: var(--app-texto);
+  --zh-cuerpo: var(--app-cuerpo);
   --zh-tenue: var(--app-tenue);
-  --zh-acento: #c8443a;
-  --zh-acento-suave: rgba(200, 68, 58, .14);
-  --zh-dorado: #d9b26a;
-  --zh-display: "Fraunces", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
-  --zh-hanzi: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --zh-acento: var(--app-zh);                 /* solo relleno o filete */
+  --zh-acento-texto: var(--app-zh-texto);     /* versión legible en letra pequeña */
+  --zh-acento-suave: rgba(200, 68, 58, .13);
+  --zh-acento-borde: rgba(200, 68, 58, .55);
+  --zh-dorado: var(--app-dorado);
+  --zh-tinta: #f2e9da;                        /* blanco cálido para hanzi largo, 15:1 */
+  --zh-display: var(--app-serif), "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", serif;
+  --zh-hanzi: var(--app-hanzi);
   --zh-mono: var(--app-mono);
+  --zh-ease: var(--app-ease);
   height: 100%;
 }
+
+/* [hidden] del navegador pierde contra cualquier display de autor
+   (p. ej. .zh-modelos { display: grid }): aquí se impone siempre. */
+#mod-chino [hidden] { display: none !important; }
+
+#mod-chino :focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 2px; }
 
 .zh-marco {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 30px 24px 80px;
+  scrollbar-width: thin;
+  padding: 52px 28px 100px;
   max-width: 1080px;
   margin: 0 auto;
 }
 
 /* ---------- cabecera ---------- */
 
-.zh-cabecera { margin-bottom: 22px; }
+.zh-cabecera {
+  margin-bottom: 30px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--zh-linea);
+}
 .zh-marca {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   font-family: var(--zh-mono);
   font-size: .72rem;
-  letter-spacing: .16em;
+  letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--zh-dorado);
 }
 .zh-cabecera h1 {
-  margin: 0 0 10px;
+  margin: 0 0 16px;
   font-family: var(--zh-display);
-  font-weight: 400;
-  font-size: clamp(1.7rem, 4vw, 2.5rem);
-  line-height: 1.15;
-  letter-spacing: -.01em;
+  font-weight: 300;
+  font-size: clamp(2.4rem, 6vw, 3.7rem);
+  line-height: 1.02;
+  letter-spacing: -.025em;
 }
-.zh-cabecera h1 em { font-style: italic; color: var(--zh-dorado); }
+/* El énfasis del titular es tipográfico (cursiva), no de color. */
+.zh-cabecera h1 em { font-style: italic; color: inherit; }
 .zh-sub {
   margin: 0;
-  max-width: 62ch;
+  max-width: 60ch;
   color: var(--zh-tenue);
-  font-size: .92rem;
+  font-size: .95rem;
+  line-height: 1.65;
 }
 
 /* ---------- segmentos ---------- */
 
 .zh-segmentos {
   display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  margin-bottom: 22px;
-  border: 1px solid var(--zh-linea);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 30px;
+  border: 1px solid var(--zh-linea2);
   border-radius: 999px;
-  background: var(--zh-panel);
+  background: var(--zh-hundido);
 }
 .zh-segmentos button {
   font: inherit;
-  font-size: .85rem;
-  padding: 7px 18px;
+  font-size: .9rem;
+  font-weight: 500;
+  min-height: 40px;
+  padding: 0 22px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #9aa5b1;
+  color: var(--zh-tenue);
   cursor: pointer;
+  transition: background .2s, color .2s;
 }
+.zh-segmentos button:hover { color: var(--zh-texto); }
+/* blanco sobre #c8443a = 4.8:1 */
 .zh-segmentos button[aria-selected="true"] {
-  background: var(--zh-panel2);
-  color: var(--zh-texto);
-  box-shadow: inset 0 0 0 1px #2c333c;
+  background: var(--zh-acento);
+  color: #fff;
 }
 
 /* ---------- barra de filtros ---------- */
@@ -1689,68 +1959,103 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .zh-buscador { flex: 1 1 260px; }
 .zh-buscador input {
   width: 100%;
+  min-height: 42px;
   font: inherit;
-  font-size: .9rem;
-  padding: 9px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
+  font-size: .95rem;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
   color: var(--zh-texto);
+  transition: border-color .16s, box-shadow .16s;
 }
-.zh-buscador input:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
-.zh-grupo { display: flex; gap: 5px; flex-wrap: wrap; }
+.zh-buscador input::placeholder { color: var(--zh-tenue); }
+.zh-buscador input:focus-visible {
+  outline: none;
+  border-color: var(--zh-dorado);
+  box-shadow: 0 0 0 1px var(--zh-dorado);
+}
+.zh-grupo { display: flex; gap: 6px; flex-wrap: wrap; }
 .zh-chip {
   font: inherit;
-  font-size: .78rem;
-  padding: 6px 12px;
+  font-size: .82rem;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--zh-linea);
+  border: 1px solid var(--zh-linea2);
   background: transparent;
-  color: #98a3af;
+  color: var(--zh-cuerpo);
   cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
 }
+.zh-chip:hover { border-color: var(--zh-acento-borde); color: var(--zh-texto); }
 .zh-chip[aria-pressed="true"] {
   background: var(--zh-acento-suave);
-  border-color: #6d3129;
-  color: #f0c9c2;
+  border-color: var(--zh-acento);
+  color: var(--zh-texto);
 }
 .zh-cuenta {
-  margin: 0 0 16px;
+  margin: 0 0 22px;
   font-family: var(--zh-mono);
-  font-size: .74rem;
-  letter-spacing: .06em;
+  font-size: .72rem;
+  letter-spacing: .08em;
   color: var(--zh-tenue);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- rejilla de vocabulario ---------- */
+/* ---------- rejilla de vocabulario ----------
+   Jerarquía: un carácter ocupa una celda; un chunk (varias sílabas) ocupa
+   dos, así la rejilla alterna ritmos en vez de clonar tarjetas iguales. */
 
 .zh-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-auto-flow: dense;
+  gap: 12px;
 }
 
 .zh-vcard {
+  position: relative;
   border: 1px solid var(--zh-linea);
   border-radius: 12px;
   background: var(--zh-panel);
   overflow: hidden;
-  transition: border-color .15s, transform .15s;
+  transition: border-color .2s, background .2s, transform .25s var(--zh-ease);
 }
-.zh-vcard:hover { border-color: #37414d; }
-.zh-vcard.abierta { border-color: #6d3129; grid-column: 1 / -1; }
+/* filete superior rojo que se dibuja al pasar o al abrir */
+.zh-vcard::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 2px;
+  background: var(--zh-acento);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s var(--zh-ease);
+  pointer-events: none;
+}
+.zh-vcard:hover,
+.zh-vcard:focus-within { border-color: var(--zh-linea2); background: var(--zh-panel2); }
+.zh-vcard:hover::before,
+.zh-vcard:focus-within::before,
+.zh-vcard.abierta::before { transform: scaleX(1); }
+.zh-vcard[data-tipo="chunk"] { grid-column: span 2; }
+.zh-vcard.abierta { grid-column: 1 / -1; border-color: var(--zh-acento-borde); background: var(--zh-panel2); }
 
 .zh-vcard-btn {
   display: grid;
-  gap: 2px;
+  align-content: start;
+  gap: 4px;
   width: 100%;
-  padding: 16px 14px 13px;
+  height: 100%;
+  min-height: 150px;
+  padding: 22px 18px 16px;
   background: transparent;
   border: 0;
   color: inherit;
@@ -1758,189 +2063,255 @@
   text-align: left;
   cursor: pointer;
 }
+#mod-chino .zh-vcard-btn:focus-visible { outline-offset: -3px; border-radius: 11px; }
+
 .zh-hanzi {
   font-family: var(--zh-hanzi);
-  font-size: 2.4rem;
-  line-height: 1.1;
+  font-weight: 400;
+  font-size: 3rem;
+  line-height: 1.15;
   letter-spacing: .02em;
+  color: var(--zh-texto);
+  margin-bottom: 8px;
 }
+.zh-vcard[data-tipo="chunk"] .zh-hanzi { font-size: 2.2rem; letter-spacing: .08em; }
 .zh-py {
   font-family: var(--zh-mono);
-  font-size: .82rem;
+  font-size: .86rem;
+  letter-spacing: .02em;
   color: var(--zh-dorado);
 }
-.zh-es { font-size: .84rem; color: #cfd8e3; }
+.zh-es { font-size: .9rem; line-height: 1.45; color: var(--zh-cuerpo); }
 .zh-tag {
-  margin-top: 6px;
+  margin-top: 10px;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .1em;
+  font-size: .68rem;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: #6f7b88;
+  color: var(--zh-tenue);
 }
 
-.zh-vcard-detalle {
-  padding: 0 14px 15px;
-  border-top: 1px solid var(--zh-linea);
-  margin-top: 1px;
-  padding-top: 12px;
+/* Tarjeta abierta: el hanzi crece y se pone a la izquierda, como entrada
+   de diccionario; pinyin, significado y nivel a su derecha. */
+.zh-vcard.abierta .zh-vcard-btn {
+  grid-template-columns: auto 1fr;
+  column-gap: 26px;
+  align-content: center;
+  min-height: 0;
+  padding: 26px 24px 20px;
 }
-.zh-nota { margin: 0 0 10px; font-size: .85rem; color: #b9c4d0; }
+.zh-vcard.abierta .zh-hanzi {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  font-size: 4.4rem;
+  line-height: 1;
+  margin: 0;
+}
+.zh-vcard.abierta[data-tipo="chunk"] .zh-hanzi { font-size: 3.2rem; }
+.zh-vcard.abierta .zh-py { font-size: 1rem; align-self: end; }
+.zh-vcard.abierta .zh-es { font-size: 1rem; color: var(--zh-texto); }
+.zh-vcard.abierta .zh-tag { margin-top: 4px; }
+
+.zh-vcard-detalle {
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--zh-linea);
+}
+.zh-nota { margin: 0 0 14px; max-width: 70ch; font-size: .92rem; line-height: 1.65; color: var(--zh-cuerpo); }
 .zh-palabras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .zh-palabras li {
-  display: flex; align-items: baseline; gap: 7px;
-  padding: 5px 10px;
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 8px 12px;
   border: 1px solid var(--zh-linea);
   border-radius: 8px;
-  background: #0e1116;
-  font-size: .82rem;
+  background: var(--zh-hundido);
+  font-size: .85rem;
 }
-.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.05rem; font-weight: 400; }
-.zh-palabras span { font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-dorado); }
+.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.25rem; font-weight: 400; color: var(--zh-texto); }
+.zh-palabras span { font-family: var(--zh-mono); font-size: .76rem; color: var(--zh-dorado); }
 .zh-palabras em { font-style: normal; color: var(--zh-tenue); }
 
 /* ---------- gramática ---------- */
 
 .zh-temas {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   overflow-x: auto;
-  padding: 2px 2px 14px;
-  margin-bottom: 6px;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 16px;
+  margin-bottom: 10px;
   scrollbar-width: thin;
 }
 .zh-tema {
+  position: relative;
   flex: 0 0 auto;
   display: grid;
-  gap: 3px;
+  gap: 4px;
+  min-width: 148px;
+  min-height: var(--app-tactil);
   text-align: left;
-  padding: 10px 14px;
+  padding: 12px 16px 14px;
   border: 1px solid var(--zh-linea);
   border-radius: 10px;
   background: var(--zh-panel);
-  color: #a9b4c0;
+  color: var(--zh-cuerpo);
   font: inherit;
   cursor: pointer;
-  transition: border-color .15s, background .15s;
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: border-color .2s, background .2s;
 }
-.zh-tema b { font-weight: 600; font-size: .88rem; color: #dbe3eb; font-family: var(--zh-display); }
-.zh-tema span { font-size: .72rem; color: #7e8996; }
-.zh-tema:hover { border-color: #37414d; }
-.zh-tema[aria-selected="true"] {
-  border-color: #6d3129;
-  background: var(--zh-acento-suave);
+.zh-tema::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: var(--zh-acento);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .35s var(--zh-ease);
 }
-.zh-tema[aria-selected="true"] b { color: #f3d9d4; }
+.zh-tema b { font-weight: 400; font-size: 1.02rem; color: var(--zh-texto); font-family: var(--zh-display); }
+.zh-tema span { font-family: var(--zh-mono); font-size: .7rem; letter-spacing: .04em; color: var(--zh-tenue); }
+.zh-tema:hover { border-color: var(--zh-linea2); background: var(--zh-panel2); }
+.zh-tema[aria-selected="true"] { border-color: var(--zh-acento-borde); background: var(--zh-acento-suave); }
+.zh-tema[aria-selected="true"]::after { transform: scaleX(1); }
+.zh-tema[aria-selected="true"] span { color: var(--zh-acento-texto); }
 
+/* La regla del tema, como cita destacada de un libro de texto. */
 .zh-chuleta {
-  border-left: 3px solid var(--zh-dorado);
-  padding: 2px 0 2px 16px;
-  margin: 0 0 20px;
+  border-left: 2px solid var(--zh-dorado);
+  padding: 4px 0 4px 22px;
+  margin: 10px 0 36px;
 }
-.zh-chuleta p:last-child { margin: 4px 0 0; font-size: .95rem; color: #d3dbe4; max-width: 70ch; }
+.zh-chuleta p:last-child {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  font-family: var(--zh-display);
+  font-weight: 300;
+  font-size: clamp(1.12rem, 2.4vw, 1.32rem);
+  line-height: 1.55;
+  color: var(--zh-texto);
+}
 
 .zh-rotulo {
   margin: 0;
   font-family: var(--zh-mono);
   font-size: .68rem;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #7e8996;
+  color: var(--zh-tenue);
 }
 
-.zh-tareas { display: grid; gap: 18px; }
+.zh-tareas { display: grid; gap: 24px; }
 
 .zh-tarea {
   border: 1px solid var(--zh-linea);
   border-radius: 14px;
   background: var(--zh-panel);
-  padding: 20px 20px 18px;
+  padding: 28px 28px 24px;
+  transition: border-color .2s;
 }
+.zh-tarea:focus-within { border-color: var(--zh-linea2); }
 
-.zh-tarea-cab { margin-bottom: 14px; }
+.zh-tarea-cab { margin-bottom: 20px; }
 .zh-consigna {
-  margin: 0 0 6px;
-  font-size: 1.04rem;
-  line-height: 1.45;
-  color: #eef2f6;
+  margin: 0 0 8px;
+  max-width: 48ch;
   font-family: var(--zh-display);
+  font-weight: 400;
+  font-size: clamp(1.15rem, 2.6vw, 1.36rem);
+  line-height: 1.4;
+  color: var(--zh-texto);
 }
-.zh-contexto { margin: 0; font-size: .86rem; color: var(--zh-tenue); }
+.zh-contexto { margin: 0; max-width: 64ch; font-size: .9rem; line-height: 1.6; color: var(--zh-tenue); }
 
+/* El molde es el centro de la tarea: hoja de práctica con filete rojo. */
 .zh-molde-caja {
-  border: 1px dashed #3a4350;
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: #0b0e12;
-  margin-bottom: 14px;
+  position: relative;
+  border: 1px solid var(--zh-linea);
+  border-left: 2px solid var(--zh-acento);
+  border-radius: 4px 10px 10px 4px;
+  padding: 16px 20px 18px;
+  background: var(--zh-hundido);
+  margin-bottom: 20px;
 }
 .zh-molde {
-  margin: 5px 0 0;
+  margin: 8px 0 0;
   font-family: var(--zh-hanzi);
-  font-size: 1.3rem;
-  line-height: 1.5;
-  letter-spacing: .02em;
-  color: #f2e6d2;
+  font-size: 1.6rem;
+  line-height: 1.6;
+  letter-spacing: .04em;
+  color: var(--zh-tinta);
 }
 
-.zh-objetivo { margin-bottom: 14px; }
-.zh-objetivo ul { margin: 6px 0 0; padding-left: 18px; }
-.zh-objetivo li { font-size: .85rem; color: #b9c4d0; }
+.zh-objetivo { margin-bottom: 20px; }
+.zh-objetivo ul { margin: 8px 0 0; padding-left: 18px; }
+.zh-objetivo li { margin: 0 0 4px; font-size: .92rem; line-height: 1.55; color: var(--zh-cuerpo); }
+.zh-objetivo li::marker { color: var(--zh-acento); }
 
 .zh-vocab {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 16px;
-  font-size: .86rem;
+  margin-bottom: 22px;
+  font-size: .88rem;
 }
 .zh-vocab caption {
   text-align: left;
   font-family: var(--zh-mono);
   font-size: .68rem;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #7e8996;
-  padding-bottom: 6px;
+  color: var(--zh-tenue);
+  padding-bottom: 10px;
 }
 .zh-vocab th {
   text-align: left;
-  font-weight: 500;
-  font-size: .7rem;
-  letter-spacing: .08em;
+  font-family: var(--zh-mono);
+  font-weight: 400;
+  font-size: .66rem;
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: #7e8996;
-  border-bottom: 1px solid var(--zh-linea);
-  padding: 0 8px 6px 0;
+  color: var(--zh-tenue);
+  border-bottom: 1px solid var(--zh-linea2);
+  padding: 0 12px 8px 0;
 }
 .zh-vocab td {
-  padding: 6px 8px 6px 0;
-  border-bottom: 1px solid #1d2228;
-  color: #cfd8e3;
-  vertical-align: top;
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--zh-linea);
+  color: var(--zh-cuerpo);
+  vertical-align: baseline;
 }
 .zh-vocab td:first-child {
   font-family: var(--zh-hanzi);
-  font-size: 1.15rem;
-  color: #fff;
+  font-size: 1.3rem;
+  color: var(--zh-tinta);
   white-space: nowrap;
 }
-.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .8rem; color: var(--zh-dorado); white-space: nowrap; }
 
-.zh-campo { display: block; margin-bottom: 12px; }
+.zh-campo { display: block; margin-bottom: 14px; }
 .zh-campo textarea {
+  display: block;
   width: 100%;
-  margin-top: 6px;
-  padding: 12px;
+  min-height: 128px;
+  margin-top: 10px;
+  padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
-  color: #eef2f6;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
+  color: var(--zh-tinta);
   font-family: var(--zh-hanzi), var(--zh-mono);
-  font-size: 1.02rem;
-  line-height: 1.6;
+  font-size: 1.22rem;
+  line-height: 1.8;
   resize: vertical;
+  transition: border-color .16s, box-shadow .16s;
 }
-.zh-campo textarea:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+.zh-campo textarea::placeholder { color: var(--zh-tenue); font-size: 1rem; }
+#mod-chino .zh-campo textarea:focus-visible {
+  outline: none;
+  border-color: var(--zh-dorado);
+  box-shadow: 0 0 0 1px var(--zh-dorado);
+}
 
 .zh-acciones {
   display: flex;
@@ -1948,119 +2319,233 @@
   align-items: center;
   gap: 10px;
 }
+/* Acción principal: relleno rojo (el acento solo como relleno), texto blanco 4.8:1. */
 .zh-btn {
   font: inherit;
-  font-size: .85rem;
+  font-size: .9rem;
   font-weight: 500;
-  padding: 9px 16px;
+  min-height: 40px;
+  padding: 0 18px;
   border-radius: 9px;
-  border: 1px solid #6d3129;
-  background: #2a1614;
-  color: #f0c9c2;
+  border: 1px solid var(--zh-acento);
+  background: var(--zh-acento);
+  color: #fff;
   cursor: pointer;
-  transition: background .15s, border-color .15s;
+  transition: background .16s, border-color .16s, color .16s, transform .16s;
 }
-.zh-btn:hover { background: #3a1c19; }
+.zh-btn:hover { background: #ad3a31; border-color: #ad3a31; }
+.zh-btn:active { transform: translateY(1px); }
 .zh-btn.secundario {
   background: transparent;
-  border-color: #333c46;
-  color: #b9c4d0;
+  border-color: var(--zh-linea2);
+  color: var(--zh-cuerpo);
 }
-.zh-btn.secundario:hover { background: #171c22; }
-.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; color: #6fbf9a; }
-.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: #7e8996; }
+.zh-btn.secundario:hover { background: transparent; border-color: var(--zh-tenue); color: var(--zh-texto); }
+.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; letter-spacing: .06em; color: var(--app-ok); }
+.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-tenue); font-variant-numeric: tabular-nums; }
 
 .zh-aviso {
-  margin: 12px 0 0;
-  font-size: .84rem;
-  color: #ffd479;
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--zh-dorado);
+  font-size: .88rem;
+  line-height: 1.55;
+  color: var(--zh-dorado);
 }
-.zh-manual { margin-top: 12px; }
-.zh-manual p { margin: 0 0 6px; font-size: .82rem; color: var(--zh-tenue); }
+/* Copia manual: un recuadro discontinuo dorado, se lee como "tarea pendiente". */
+.zh-manual {
+  margin-top: 16px;
+  padding: 14px 16px 16px;
+  border: 1px dashed rgba(217, 178, 106, .55);
+  border-radius: 10px;
+}
+.zh-manual p { margin: 0 0 10px; font-size: .86rem; color: var(--zh-cuerpo); }
 .zh-manual-texto {
   width: 100%;
-  padding: 10px;
-  border-radius: 9px;
-  border: 1px solid var(--zh-linea);
-  background: #0a0c0f;
-  color: #cfd8e3;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--zh-linea2);
+  background: var(--zh-hundido);
+  color: var(--zh-cuerpo);
   font-family: var(--zh-mono);
-  font-size: .76rem;
+  font-size: .78rem;
+  line-height: 1.55;
 }
 
 .zh-modelos {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 20px;
+  padding-top: 20px;
   border-top: 1px solid var(--zh-linea);
 }
 .zh-modelo {
   margin: 0;
-  padding: 12px 14px;
+  padding: 18px 20px 16px;
   border-radius: 10px;
-  background: #0e1116;
-  border: 1px solid #1d2228;
+  background: var(--zh-hundido);
+  border: 1px solid var(--zh-linea);
 }
 .zh-modelo-zh {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   font-family: var(--zh-hanzi);
-  font-size: 1.15rem;
-  line-height: 1.55;
-  color: #fff;
+  font-size: 1.42rem;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  color: var(--zh-tinta);
 }
-.zh-modelo-py { margin: 0 0 4px; font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
-.zh-modelo-es { margin: 0; font-size: .84rem; color: #b9c4d0; }
+.zh-modelo-py { margin: 0 0 6px; font-family: var(--zh-mono); font-size: .8rem; line-height: 1.55; color: var(--zh-dorado); }
+.zh-modelo-es { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--zh-cuerpo); }
 .zh-modelo figcaption {
-  margin-top: 8px;
+  margin-top: 12px;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .12em;
+  font-size: .68rem;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #6f7b88;
+  color: var(--zh-tenue);
 }
 
 .zh-explicacion {
-  margin: 14px 0 0;
-  font-size: .84rem;
-  color: #a9b4c0;
-  border-top: 1px solid #1d2228;
-  padding-top: 12px;
+  margin: 20px 0 0;
+  max-width: 70ch;
+  font-size: .9rem;
+  line-height: 1.65;
+  color: var(--zh-cuerpo);
+  border-top: 1px solid var(--zh-linea);
+  padding-top: 16px;
 }
 .zh-explicacion span {
   display: block;
   font-family: var(--zh-mono);
-  font-size: .64rem;
-  letter-spacing: .12em;
+  font-size: .68rem;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: #6f7b88;
-  margin-bottom: 4px;
-}
-
-.zh-vacio {
-  padding: 24px;
-  border: 1px dashed var(--zh-linea);
-  border-radius: 12px;
   color: var(--zh-tenue);
-  font-size: .9rem;
+  margin-bottom: 6px;
 }
 
-/* ---------- móvil ---------- */
+/* ---------- vacío ----------
+   Un 无 (wú, "no hay") grande como marca tipográfica: el hueco se ve
+   intencionado. Va en ::before con texto alternativo vacío. */
+.zh-vacio {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 44px 24px 40px;
+  border: 1px dashed var(--zh-linea2);
+  border-radius: 14px;
+  text-align: center;
+  color: var(--zh-tenue);
+  font-size: .95rem;
+  line-height: 1.6;
+}
+.zh-vacio::before {
+  content: "无";
+  content: "无" / "";
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--zh-hanzi);
+  font-size: 3.6rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--zh-acento);
+}
 
-@media (max-width: 620px) {
-  .zh-marco { padding: 22px 15px 72px; }
-  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-  .zh-hanzi { font-size: 2.1rem; }
-  .zh-tarea { padding: 16px 14px; }
-  .zh-molde { font-size: 1.12rem; }
-  .zh-vocab { font-size: .8rem; }
-  .zh-vocab td:first-child { font-size: 1.02rem; }
-  .zh-acciones .zh-btn { flex: 1 1 auto; }
-  .zh-contador { margin-left: 0; }
+/* ---------- escritorio ancho: la tarea a dos columnas ---------- */
+
+@media (min-width: 900px) {
+  .zh-tarea {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 32px;
+  }
+  .zh-tarea > * { grid-column: 1 / -1; }
+  .zh-tarea > .zh-molde-caja,
+  .zh-tarea > .zh-objetivo { grid-column: 1; }
+  .zh-tarea > .zh-vocab { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
+}
+
+/* ---------- movimiento ----------
+   El motor repinta la rejilla en cada tecla del buscador: mientras el
+   buscador tiene el foco, las tarjetas no se animan. Al cambiar filtro,
+   tema o segmento sí entran escalonadas. Nunca "forwards". */
+
+@keyframes zh-sube { from { opacity: 0; transform: translateY(12px); } }
+@keyframes zh-aparece { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zh-grid > .zh-vcard {
+    animation: zh-sube .44s var(--zh-ease) backwards;
+    animation-delay: calc(var(--zh-i, 12) * 26ms);
+  }
+  .zh-grid > .zh-vcard:nth-child(1) { --zh-i: 0; }
+  .zh-grid > .zh-vcard:nth-child(2) { --zh-i: 1; }
+  .zh-grid > .zh-vcard:nth-child(3) { --zh-i: 2; }
+  .zh-grid > .zh-vcard:nth-child(4) { --zh-i: 3; }
+  .zh-grid > .zh-vcard:nth-child(5) { --zh-i: 4; }
+  .zh-grid > .zh-vcard:nth-child(6) { --zh-i: 5; }
+  .zh-grid > .zh-vcard:nth-child(7) { --zh-i: 6; }
+  .zh-grid > .zh-vcard:nth-child(8) { --zh-i: 7; }
+  .zh-grid > .zh-vcard:nth-child(9) { --zh-i: 8; }
+  .zh-grid > .zh-vcard:nth-child(10) { --zh-i: 9; }
+  .zh-grid > .zh-vcard:nth-child(11) { --zh-i: 10; }
+  .zh-grid > .zh-vcard:nth-child(12) { --zh-i: 11; }
+  .zh-barra:focus-within ~ .zh-grid > .zh-vcard { animation: none; }
+
+  .zh-vcard:hover { transform: translateY(-2px); }
+  .zh-vcard.abierta:hover { transform: none; }
+  .zh-vcard-detalle { animation: zh-sube .32s var(--zh-ease) backwards; }
+
+  .zh-chuleta { animation: zh-aparece .4s ease-out backwards; }
+  .zh-tareas > .zh-tarea { animation: zh-sube .5s var(--zh-ease) backwards; }
+  .zh-tareas > .zh-tarea:nth-child(1) { animation-delay: .06s; }
+  .zh-tareas > .zh-tarea:nth-child(2) { animation-delay: .14s; }
+  .zh-tareas > .zh-tarea:nth-child(3) { animation-delay: .22s; }
+  .zh-tareas > .zh-tarea:nth-child(n+4) { animation-delay: .3s; }
+
+  .zh-modelos { animation: zh-sube .36s var(--zh-ease) backwards; }
+  .zh-aviso, .zh-manual { animation: zh-aparece .25s ease-out backwards; }
+  .zh-vacio { animation: zh-aparece .4s ease-out backwards; }
+  .zh-chip:active, .zh-segmentos button:active, .zh-tema:active { transform: scale(.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zh-vcard, .zh-tema, .zh-btn { transition: none; }
+  .zh-vcard, .zh-tema, .zh-btn, .zh-chip, .zh-segmentos button { transition: none; }
+  .zh-vcard::before, .zh-tema::after { transition: none; }
+  .zh-btn:active { transform: none; }
+}
+
+/* ---------- móvil y táctil ---------- */
+
+@media (max-width: 620px) {
+  .zh-marco { padding: 30px 16px 80px; }
+  .zh-segmentos { display: flex; width: 100%; }
+  .zh-segmentos button { flex: 1 1 0; padding: 0 12px; }
+  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .zh-vcard-btn { min-height: 136px; padding: 18px 14px 14px; }
+  .zh-hanzi { font-size: 2.6rem; }
+  .zh-vcard[data-tipo="chunk"] .zh-hanzi { font-size: 2rem; }
+  .zh-vcard.abierta .zh-vcard-btn { column-gap: 18px; padding: 20px 16px 16px; }
+  .zh-vcard.abierta .zh-hanzi { font-size: 3.4rem; }
+  .zh-vcard.abierta[data-tipo="chunk"] .zh-hanzi { font-size: 2.4rem; }
+  .zh-vcard-detalle { padding: 14px 16px 18px; }
+  .zh-tarea { padding: 20px 16px 18px; }
+  .zh-molde { font-size: 1.34rem; }
+  .zh-molde-caja { padding: 14px 16px 16px; }
+  .zh-vocab { font-size: .84rem; }
+  .zh-vocab td:first-child { font-size: 1.15rem; }
+  .zh-modelo-zh { font-size: 1.26rem; }
+  .zh-acciones .zh-btn { flex: 1 1 auto; }
+  .zh-contador { margin-left: 0; }
+}
+@media (max-width: 340px) {
+  .zh-vcard[data-tipo="chunk"] { grid-column: auto; }
+}
+@media (max-width: 620px), (pointer: coarse) {
+  .zh-chip,
+  .zh-btn,
+  .zh-segmentos button,
+  .zh-buscador input { min-height: var(--app-tactil); }
 }
 
 
@@ -2076,12 +2561,30 @@
   @media (max-width: 620px) {
     #mod-nube .escenario { height: clamp(400px, calc(100dvh - 300px), 760px); }
   }
+
+  /* La nube conserva su diseño; solo se alinea con la paleta de la app:
+     mismo fondo (fuera los halos de color), el ámbar pasa a ser el dorado
+     y el foco usa el mismo anillo dorado que el resto. */
+  #mod-nube {
+    --fondo: var(--app-fondo);
+    --ambar: var(--app-dorado);
+    --foco: var(--app-dorado);
+    background: transparent;
+  }
+  #mod-nube .criterio:focus-visible,
+  #mod-nube .leyenda-chip:focus-visible { outline-offset: 1px; }
+  @media (max-width: 620px), (pointer: coarse) {
+    #mod-nube .buscar,
+    #mod-nube .leyenda-chip,
+    #mod-nube .rel { min-height: var(--app-tactil); }
+    #mod-nube .cerrar { width: var(--app-tactil); height: var(--app-tactil); top: 12px; right: 12px; }
+  }
 </style>
 </head>
 <body>
 
 <header class="app-barra">
-  <div class="app-marca"><i></i> practice · en / 中文</div>
+  <div class="app-marca"><span class="app-marca-nombre">Práctica</span><span class="app-marca-meta">en / <span lang="zh">中文</span></span></div>
   <nav class="app-tabs" role="tablist" aria-label="Secciones">
     <button class="app-tab" role="tab" data-vista="ejercicios" aria-selected="true">Ejercicios</button>
     <button class="app-tab" role="tab" data-vista="nube" aria-selected="false">Nube de chunks</button>
@@ -2092,7 +2595,16 @@
 <div class="app-vistas">
   <section class="app-vista" id="vista-ejercicios" role="tabpanel">
     <div class="ej-marco">
+      <div class="app-sello" aria-hidden="true">
+        <span class="app-sello-hanzi" lang="zh">写</span>
+        <span class="app-sello-py">xiě · escribir</span>
+      </div>
       <div id="ej-cuerpo"></div>
+      <aside class="app-vacio-historial" aria-label="Tu progreso">
+        <p class="ej-rotulo">Tu progreso</p>
+        <p class="app-vacio-titulo">Todavía no hay frases escritas.</p>
+        <p class="app-vacio-texto">Cuando termines una tarea, márcala como «Me salió» o «A repasar». Aquí irá apareciendo el recuento por tema y lo que tengas pendiente.</p>
+      </aside>
     </div>
   </section>
 
@@ -2158,7 +2670,7 @@
 <div id="ej-modal-copia" class="ej-modal ej-oculto" role="dialog" aria-modal="true" aria-labelledby="ej-modal-titulo">
   <div class="ej-modal-caja">
     <h2 id="ej-modal-titulo">Copia el prompt a mano</h2>
-    <p>El navegador no dejó escribir en el portapapeles. El texto ya está seleccionado: pulsa <b>Ctrl + C</b>.</p>
+    <p>El navegador no dejó escribir en el portapapeles. El texto ya está seleccionado: pulsa <kbd>Ctrl</kbd> + <kbd>C</kbd> (en Mac, <kbd>Cmd</kbd> + <kbd>C</kbd>).</p>
     <textarea id="ej-copia-texto" readonly></textarea>
     <div class="ej-acciones">
       <button class="ej-btn secundario" id="ej-copia-cerrar">Cerrar</button>
