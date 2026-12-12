@@ -1172,11 +1172,16 @@
 
     // regiones de color orgánicas (nebulas), capa SVG de aristas y etiquetas sin caja
     escenaGrafo.querySelectorAll('.nebula, .capa-aristas, .etiqueta-grupo').forEach(el => el.remove());
-    grupos.forEach((grupo, gi) => {
-      const c = cajas[gi];
-      if (c.x1 === Infinity) return;
-      escenaGrafo.appendChild(crearBlobNebula(grupo, gi, c));
-    });
+    /* Las nebulosas son decorativas y caras: cada una es un SVG con degradado y
+       filtro. Con muchos grupos pequeños no aportan nada y el repintado se
+       dispara (23 grupos en "verbo base" costaban 400 ms por clic). */
+    if (grupos.length <= 14) {
+      grupos.forEach((grupo, gi) => {
+        const c = cajas[gi];
+        if (c.x1 === Infinity) return;
+        escenaGrafo.appendChild(crearBlobNebula(grupo, gi, c));
+      });
+    }
 
     const aristas = construirAristas(colocados, grupos, packW, packH);
     renderizarAristas(aristas, Math.max(W, packW), Math.max(H, packH), escenaGrafo);
