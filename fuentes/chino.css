@@ -1,0 +1,462 @@
+/* Módulo de chino (vocabulario + gramática HSK2). Prefijo zh- para no chocar con
+   las clases del módulo de ejercicios (ej-) ni con las de la nube.
+   Los tokens salen del cromo: si cambia la paleta, esto la sigue. */
+
+#mod-chino {
+  --zh-fondo: var(--app-fondo);
+  --zh-panel: var(--app-panel);
+  --zh-panel2: #171c22;
+  --zh-linea: var(--app-linea);
+  --zh-texto: var(--app-texto);
+  --zh-tenue: var(--app-tenue);
+  --zh-acento: #c8443a;
+  --zh-acento-suave: rgba(200, 68, 58, .14);
+  --zh-dorado: #d9b26a;
+  --zh-display: "Fraunces", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --zh-hanzi: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --zh-mono: var(--app-mono);
+  height: 100%;
+}
+
+.zh-marco {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 30px 24px 80px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* ---------- cabecera ---------- */
+
+.zh-cabecera { margin-bottom: 22px; }
+.zh-marca {
+  margin: 0 0 10px;
+  font-family: var(--zh-mono);
+  font-size: .72rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--zh-dorado);
+}
+.zh-cabecera h1 {
+  margin: 0 0 10px;
+  font-family: var(--zh-display);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+}
+.zh-cabecera h1 em { font-style: italic; color: var(--zh-dorado); }
+.zh-sub {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--zh-tenue);
+  font-size: .92rem;
+}
+
+/* ---------- segmentos ---------- */
+
+.zh-segmentos {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 22px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 999px;
+  background: var(--zh-panel);
+}
+.zh-segmentos button {
+  font: inherit;
+  font-size: .85rem;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #9aa5b1;
+  cursor: pointer;
+}
+.zh-segmentos button[aria-selected="true"] {
+  background: var(--zh-panel2);
+  color: var(--zh-texto);
+  box-shadow: inset 0 0 0 1px #2c333c;
+}
+
+/* ---------- barra de filtros ---------- */
+
+.zh-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.zh-buscador { flex: 1 1 260px; }
+.zh-buscador input {
+  width: 100%;
+  font: inherit;
+  font-size: .9rem;
+  padding: 9px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: var(--zh-texto);
+}
+.zh-buscador input:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+.zh-grupo { display: flex; gap: 5px; flex-wrap: wrap; }
+.zh-chip {
+  font: inherit;
+  font-size: .78rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--zh-linea);
+  background: transparent;
+  color: #98a3af;
+  cursor: pointer;
+}
+.zh-chip[aria-pressed="true"] {
+  background: var(--zh-acento-suave);
+  border-color: #6d3129;
+  color: #f0c9c2;
+}
+.zh-cuenta {
+  margin: 0 0 16px;
+  font-family: var(--zh-mono);
+  font-size: .74rem;
+  letter-spacing: .06em;
+  color: var(--zh-tenue);
+}
+
+/* ---------- rejilla de vocabulario ---------- */
+
+.zh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 10px;
+}
+
+.zh-vcard {
+  border: 1px solid var(--zh-linea);
+  border-radius: 12px;
+  background: var(--zh-panel);
+  overflow: hidden;
+  transition: border-color .15s, transform .15s;
+}
+.zh-vcard:hover { border-color: #37414d; }
+.zh-vcard.abierta { border-color: #6d3129; grid-column: 1 / -1; }
+
+.zh-vcard-btn {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 16px 14px 13px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.zh-hanzi {
+  font-family: var(--zh-hanzi);
+  font-size: 2.4rem;
+  line-height: 1.1;
+  letter-spacing: .02em;
+}
+.zh-py {
+  font-family: var(--zh-mono);
+  font-size: .82rem;
+  color: var(--zh-dorado);
+}
+.zh-es { font-size: .84rem; color: #cfd8e3; }
+.zh-tag {
+  margin-top: 6px;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #6f7b88;
+}
+
+.zh-vcard-detalle {
+  padding: 0 14px 15px;
+  border-top: 1px solid var(--zh-linea);
+  margin-top: 1px;
+  padding-top: 12px;
+}
+.zh-nota { margin: 0 0 10px; font-size: .85rem; color: #b9c4d0; }
+.zh-palabras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.zh-palabras li {
+  display: flex; align-items: baseline; gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 8px;
+  background: #0e1116;
+  font-size: .82rem;
+}
+.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.05rem; font-weight: 400; }
+.zh-palabras span { font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-dorado); }
+.zh-palabras em { font-style: normal; color: var(--zh-tenue); }
+
+/* ---------- gramática ---------- */
+
+.zh-temas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
+}
+.zh-tema {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 10px;
+  background: var(--zh-panel);
+  color: #a9b4c0;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.zh-tema b { font-weight: 600; font-size: .88rem; color: #dbe3eb; font-family: var(--zh-display); }
+.zh-tema span { font-size: .72rem; color: #7e8996; }
+.zh-tema:hover { border-color: #37414d; }
+.zh-tema[aria-selected="true"] {
+  border-color: #6d3129;
+  background: var(--zh-acento-suave);
+}
+.zh-tema[aria-selected="true"] b { color: #f3d9d4; }
+
+.zh-chuleta {
+  border-left: 3px solid var(--zh-dorado);
+  padding: 2px 0 2px 16px;
+  margin: 0 0 20px;
+}
+.zh-chuleta p:last-child { margin: 4px 0 0; font-size: .95rem; color: #d3dbe4; max-width: 70ch; }
+
+.zh-rotulo {
+  margin: 0;
+  font-family: var(--zh-mono);
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #7e8996;
+}
+
+.zh-tareas { display: grid; gap: 18px; }
+
+.zh-tarea {
+  border: 1px solid var(--zh-linea);
+  border-radius: 14px;
+  background: var(--zh-panel);
+  padding: 20px 20px 18px;
+}
+
+.zh-tarea-cab { margin-bottom: 14px; }
+.zh-consigna {
+  margin: 0 0 6px;
+  font-size: 1.04rem;
+  line-height: 1.45;
+  color: #eef2f6;
+  font-family: var(--zh-display);
+}
+.zh-contexto { margin: 0; font-size: .86rem; color: var(--zh-tenue); }
+
+.zh-molde-caja {
+  border: 1px dashed #3a4350;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #0b0e12;
+  margin-bottom: 14px;
+}
+.zh-molde {
+  margin: 5px 0 0;
+  font-family: var(--zh-hanzi);
+  font-size: 1.3rem;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: #f2e6d2;
+}
+
+.zh-objetivo { margin-bottom: 14px; }
+.zh-objetivo ul { margin: 6px 0 0; padding-left: 18px; }
+.zh-objetivo li { font-size: .85rem; color: #b9c4d0; }
+
+.zh-vocab {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: .86rem;
+}
+.zh-vocab caption {
+  text-align: left;
+  font-family: var(--zh-mono);
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #7e8996;
+  padding-bottom: 6px;
+}
+.zh-vocab th {
+  text-align: left;
+  font-weight: 500;
+  font-size: .7rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #7e8996;
+  border-bottom: 1px solid var(--zh-linea);
+  padding: 0 8px 6px 0;
+}
+.zh-vocab td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid #1d2228;
+  color: #cfd8e3;
+  vertical-align: top;
+}
+.zh-vocab td:first-child {
+  font-family: var(--zh-hanzi);
+  font-size: 1.15rem;
+  color: #fff;
+  white-space: nowrap;
+}
+.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+
+.zh-campo { display: block; margin-bottom: 12px; }
+.zh-campo textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: #eef2f6;
+  font-family: var(--zh-hanzi), var(--zh-mono);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.zh-campo textarea:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+
+.zh-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.zh-btn {
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid #6d3129;
+  background: #2a1614;
+  color: #f0c9c2;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.zh-btn:hover { background: #3a1c19; }
+.zh-btn.secundario {
+  background: transparent;
+  border-color: #333c46;
+  color: #b9c4d0;
+}
+.zh-btn.secundario:hover { background: #171c22; }
+.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; color: #6fbf9a; }
+.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: #7e8996; }
+
+.zh-aviso {
+  margin: 12px 0 0;
+  font-size: .84rem;
+  color: #ffd479;
+}
+.zh-manual { margin-top: 12px; }
+.zh-manual p { margin: 0 0 6px; font-size: .82rem; color: var(--zh-tenue); }
+.zh-manual-texto {
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: #cfd8e3;
+  font-family: var(--zh-mono);
+  font-size: .76rem;
+}
+
+.zh-modelos {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--zh-linea);
+}
+.zh-modelo {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0e1116;
+  border: 1px solid #1d2228;
+}
+.zh-modelo-zh {
+  margin: 0 0 4px;
+  font-family: var(--zh-hanzi);
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: #fff;
+}
+.zh-modelo-py { margin: 0 0 4px; font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+.zh-modelo-es { margin: 0; font-size: .84rem; color: #b9c4d0; }
+.zh-modelo figcaption {
+  margin-top: 8px;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f7b88;
+}
+
+.zh-explicacion {
+  margin: 14px 0 0;
+  font-size: .84rem;
+  color: #a9b4c0;
+  border-top: 1px solid #1d2228;
+  padding-top: 12px;
+}
+.zh-explicacion span {
+  display: block;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f7b88;
+  margin-bottom: 4px;
+}
+
+.zh-vacio {
+  padding: 24px;
+  border: 1px dashed var(--zh-linea);
+  border-radius: 12px;
+  color: var(--zh-tenue);
+  font-size: .9rem;
+}
+
+/* ---------- móvil ---------- */
+
+@media (max-width: 620px) {
+  .zh-marco { padding: 22px 15px 72px; }
+  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .zh-hanzi { font-size: 2.1rem; }
+  .zh-tarea { padding: 16px 14px; }
+  .zh-molde { font-size: 1.12rem; }
+  .zh-vocab { font-size: .8rem; }
+  .zh-vocab td:first-child { font-size: 1.02rem; }
+  .zh-acciones .zh-btn { flex: 1 1 auto; }
+  .zh-contador { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zh-vcard, .zh-tema, .zh-btn { transition: none; }
+}

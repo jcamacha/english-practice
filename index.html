@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Inglés — práctica</title>
+<title>Inglés y chino — práctica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      Cromo de la app (barra superior y pestañas). Prefijo app-.
@@ -1596,6 +1599,471 @@
   }
 
 
+  /* Módulo de chino: vocabulario HSK y gramática de creación libre. */
+/* Módulo de chino (vocabulario + gramática HSK2). Prefijo zh- para no chocar con
+   las clases del módulo de ejercicios (ej-) ni con las de la nube.
+   Los tokens salen del cromo: si cambia la paleta, esto la sigue. */
+
+#mod-chino {
+  --zh-fondo: var(--app-fondo);
+  --zh-panel: var(--app-panel);
+  --zh-panel2: #171c22;
+  --zh-linea: var(--app-linea);
+  --zh-texto: var(--app-texto);
+  --zh-tenue: var(--app-tenue);
+  --zh-acento: #c8443a;
+  --zh-acento-suave: rgba(200, 68, 58, .14);
+  --zh-dorado: #d9b26a;
+  --zh-display: "Fraunces", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --zh-hanzi: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --zh-mono: var(--app-mono);
+  height: 100%;
+}
+
+.zh-marco {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 30px 24px 80px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* ---------- cabecera ---------- */
+
+.zh-cabecera { margin-bottom: 22px; }
+.zh-marca {
+  margin: 0 0 10px;
+  font-family: var(--zh-mono);
+  font-size: .72rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--zh-dorado);
+}
+.zh-cabecera h1 {
+  margin: 0 0 10px;
+  font-family: var(--zh-display);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+}
+.zh-cabecera h1 em { font-style: italic; color: var(--zh-dorado); }
+.zh-sub {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--zh-tenue);
+  font-size: .92rem;
+}
+
+/* ---------- segmentos ---------- */
+
+.zh-segmentos {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 22px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 999px;
+  background: var(--zh-panel);
+}
+.zh-segmentos button {
+  font: inherit;
+  font-size: .85rem;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #9aa5b1;
+  cursor: pointer;
+}
+.zh-segmentos button[aria-selected="true"] {
+  background: var(--zh-panel2);
+  color: var(--zh-texto);
+  box-shadow: inset 0 0 0 1px #2c333c;
+}
+
+/* ---------- barra de filtros ---------- */
+
+.zh-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.zh-buscador { flex: 1 1 260px; }
+.zh-buscador input {
+  width: 100%;
+  font: inherit;
+  font-size: .9rem;
+  padding: 9px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: var(--zh-texto);
+}
+.zh-buscador input:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+.zh-grupo { display: flex; gap: 5px; flex-wrap: wrap; }
+.zh-chip {
+  font: inherit;
+  font-size: .78rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--zh-linea);
+  background: transparent;
+  color: #98a3af;
+  cursor: pointer;
+}
+.zh-chip[aria-pressed="true"] {
+  background: var(--zh-acento-suave);
+  border-color: #6d3129;
+  color: #f0c9c2;
+}
+.zh-cuenta {
+  margin: 0 0 16px;
+  font-family: var(--zh-mono);
+  font-size: .74rem;
+  letter-spacing: .06em;
+  color: var(--zh-tenue);
+}
+
+/* ---------- rejilla de vocabulario ---------- */
+
+.zh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 10px;
+}
+
+.zh-vcard {
+  border: 1px solid var(--zh-linea);
+  border-radius: 12px;
+  background: var(--zh-panel);
+  overflow: hidden;
+  transition: border-color .15s, transform .15s;
+}
+.zh-vcard:hover { border-color: #37414d; }
+.zh-vcard.abierta { border-color: #6d3129; grid-column: 1 / -1; }
+
+.zh-vcard-btn {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 16px 14px 13px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.zh-hanzi {
+  font-family: var(--zh-hanzi);
+  font-size: 2.4rem;
+  line-height: 1.1;
+  letter-spacing: .02em;
+}
+.zh-py {
+  font-family: var(--zh-mono);
+  font-size: .82rem;
+  color: var(--zh-dorado);
+}
+.zh-es { font-size: .84rem; color: #cfd8e3; }
+.zh-tag {
+  margin-top: 6px;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #6f7b88;
+}
+
+.zh-vcard-detalle {
+  padding: 0 14px 15px;
+  border-top: 1px solid var(--zh-linea);
+  margin-top: 1px;
+  padding-top: 12px;
+}
+.zh-nota { margin: 0 0 10px; font-size: .85rem; color: #b9c4d0; }
+.zh-palabras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.zh-palabras li {
+  display: flex; align-items: baseline; gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 8px;
+  background: #0e1116;
+  font-size: .82rem;
+}
+.zh-palabras b { font-family: var(--zh-hanzi); font-size: 1.05rem; font-weight: 400; }
+.zh-palabras span { font-family: var(--zh-mono); font-size: .72rem; color: var(--zh-dorado); }
+.zh-palabras em { font-style: normal; color: var(--zh-tenue); }
+
+/* ---------- gramática ---------- */
+
+.zh-temas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
+}
+.zh-tema {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid var(--zh-linea);
+  border-radius: 10px;
+  background: var(--zh-panel);
+  color: #a9b4c0;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.zh-tema b { font-weight: 600; font-size: .88rem; color: #dbe3eb; font-family: var(--zh-display); }
+.zh-tema span { font-size: .72rem; color: #7e8996; }
+.zh-tema:hover { border-color: #37414d; }
+.zh-tema[aria-selected="true"] {
+  border-color: #6d3129;
+  background: var(--zh-acento-suave);
+}
+.zh-tema[aria-selected="true"] b { color: #f3d9d4; }
+
+.zh-chuleta {
+  border-left: 3px solid var(--zh-dorado);
+  padding: 2px 0 2px 16px;
+  margin: 0 0 20px;
+}
+.zh-chuleta p:last-child { margin: 4px 0 0; font-size: .95rem; color: #d3dbe4; max-width: 70ch; }
+
+.zh-rotulo {
+  margin: 0;
+  font-family: var(--zh-mono);
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #7e8996;
+}
+
+.zh-tareas { display: grid; gap: 18px; }
+
+.zh-tarea {
+  border: 1px solid var(--zh-linea);
+  border-radius: 14px;
+  background: var(--zh-panel);
+  padding: 20px 20px 18px;
+}
+
+.zh-tarea-cab { margin-bottom: 14px; }
+.zh-consigna {
+  margin: 0 0 6px;
+  font-size: 1.04rem;
+  line-height: 1.45;
+  color: #eef2f6;
+  font-family: var(--zh-display);
+}
+.zh-contexto { margin: 0; font-size: .86rem; color: var(--zh-tenue); }
+
+.zh-molde-caja {
+  border: 1px dashed #3a4350;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #0b0e12;
+  margin-bottom: 14px;
+}
+.zh-molde {
+  margin: 5px 0 0;
+  font-family: var(--zh-hanzi);
+  font-size: 1.3rem;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: #f2e6d2;
+}
+
+.zh-objetivo { margin-bottom: 14px; }
+.zh-objetivo ul { margin: 6px 0 0; padding-left: 18px; }
+.zh-objetivo li { font-size: .85rem; color: #b9c4d0; }
+
+.zh-vocab {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: .86rem;
+}
+.zh-vocab caption {
+  text-align: left;
+  font-family: var(--zh-mono);
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #7e8996;
+  padding-bottom: 6px;
+}
+.zh-vocab th {
+  text-align: left;
+  font-weight: 500;
+  font-size: .7rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #7e8996;
+  border-bottom: 1px solid var(--zh-linea);
+  padding: 0 8px 6px 0;
+}
+.zh-vocab td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid #1d2228;
+  color: #cfd8e3;
+  vertical-align: top;
+}
+.zh-vocab td:first-child {
+  font-family: var(--zh-hanzi);
+  font-size: 1.15rem;
+  color: #fff;
+  white-space: nowrap;
+}
+.zh-vocab td:nth-child(2) { font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+
+.zh-campo { display: block; margin-bottom: 12px; }
+.zh-campo textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: #eef2f6;
+  font-family: var(--zh-hanzi), var(--zh-mono);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.zh-campo textarea:focus-visible { outline: 2px solid var(--zh-dorado); outline-offset: 1px; }
+
+.zh-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.zh-btn {
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 500;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid #6d3129;
+  background: #2a1614;
+  color: #f0c9c2;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.zh-btn:hover { background: #3a1c19; }
+.zh-btn.secundario {
+  background: transparent;
+  border-color: #333c46;
+  color: #b9c4d0;
+}
+.zh-btn.secundario:hover { background: #171c22; }
+.zh-guardado { font-family: var(--zh-mono); font-size: .72rem; color: #6fbf9a; }
+.zh-contador { margin-left: auto; font-family: var(--zh-mono); font-size: .72rem; color: #7e8996; }
+
+.zh-aviso {
+  margin: 12px 0 0;
+  font-size: .84rem;
+  color: #ffd479;
+}
+.zh-manual { margin-top: 12px; }
+.zh-manual p { margin: 0 0 6px; font-size: .82rem; color: var(--zh-tenue); }
+.zh-manual-texto {
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--zh-linea);
+  background: #0a0c0f;
+  color: #cfd8e3;
+  font-family: var(--zh-mono);
+  font-size: .76rem;
+}
+
+.zh-modelos {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--zh-linea);
+}
+.zh-modelo {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0e1116;
+  border: 1px solid #1d2228;
+}
+.zh-modelo-zh {
+  margin: 0 0 4px;
+  font-family: var(--zh-hanzi);
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: #fff;
+}
+.zh-modelo-py { margin: 0 0 4px; font-family: var(--zh-mono); font-size: .78rem; color: var(--zh-dorado); }
+.zh-modelo-es { margin: 0; font-size: .84rem; color: #b9c4d0; }
+.zh-modelo figcaption {
+  margin-top: 8px;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f7b88;
+}
+
+.zh-explicacion {
+  margin: 14px 0 0;
+  font-size: .84rem;
+  color: #a9b4c0;
+  border-top: 1px solid #1d2228;
+  padding-top: 12px;
+}
+.zh-explicacion span {
+  display: block;
+  font-family: var(--zh-mono);
+  font-size: .64rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f7b88;
+  margin-bottom: 4px;
+}
+
+.zh-vacio {
+  padding: 24px;
+  border: 1px dashed var(--zh-linea);
+  border-radius: 12px;
+  color: var(--zh-tenue);
+  font-size: .9rem;
+}
+
+/* ---------- móvil ---------- */
+
+@media (max-width: 620px) {
+  .zh-marco { padding: 22px 15px 72px; }
+  .zh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .zh-hanzi { font-size: 2.1rem; }
+  .zh-tarea { padding: 16px 14px; }
+  .zh-molde { font-size: 1.12rem; }
+  .zh-vocab { font-size: .8rem; }
+  .zh-vocab td:first-child { font-size: 1.02rem; }
+  .zh-acciones .zh-btn { flex: 1 1 auto; }
+  .zh-contador { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zh-vcard, .zh-tema, .zh-btn { transition: none; }
+}
+
+
   /* La nube llegó con su propia cabecera; aquí la sustituye la barra de la app,
      así que ese alto se lo damos al escenario para que respire. */
   #mod-nube .marco { min-height: calc(100dvh - var(--app-barra)); padding-top: 14px; }
@@ -1613,10 +2081,11 @@
 <body>
 
 <header class="app-barra">
-  <div class="app-marca"><i></i> english practice</div>
+  <div class="app-marca"><i></i> practice · en / 中文</div>
   <nav class="app-tabs" role="tablist" aria-label="Secciones">
     <button class="app-tab" role="tab" data-vista="ejercicios" aria-selected="true">Ejercicios</button>
     <button class="app-tab" role="tab" data-vista="nube" aria-selected="false">Nube de chunks</button>
+    <button class="app-tab" role="tab" data-vista="chino" aria-selected="false" lang="zh">中文 · Chino</button>
   </nav>
 </header>
 
@@ -1679,6 +2148,10 @@
   <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pv-titulo"></aside>
   <div id="anunciador" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </div>
+  </section>
+
+  <section class="app-vista" id="vista-chino" role="tabpanel" hidden>
+    <div id="mod-chino"></div>
   </section>
 </div>
 
@@ -9502,6 +9975,1011 @@ window.BANCO_PRODUCCION.push({
 
 </script>
 <script>
+/* Gramática china desde HSK2. Cada tema trae su chuleta y dos tareas de creación
+   libre. Toda tarea lleva molde (con huecos), vocabulario útil con pinyin y dos
+   modelos en hanzi + pinyin + traducción: sin eso la creación libre no se puede
+   ni empezar ni revisar. */
+window.ZH_GRAMATICA = (window.ZH_GRAMATICA || []).concat([
+
+  {
+    tema: 'le', titulo: '了 · la acción terminada', corto: 'Marcar lo que ya pasó', nivel: 'HSK2',
+    chuleta: 'El 了 va pegado al verbo y cierra la acción. Si el objeto lleva número, el orden es verbo + 了 + número + clasificador + sustantivo. No es un pasado: es un límite, algo que quedó hecho.',
+    items: [
+      {
+        id: 'le-01',
+        consigna: 'Cuenta dos cosas que ya hiciste esta mañana, marcando cada acción con 了.',
+        contexto: 'Llegas a clase y un compañero te pregunta por qué llegaste con prisa.',
+        molde: '今天早上我 ___ 了 ___ ，还 ___ 了 ___ 。',
+        objetivo: ['verbo + 了 para cerrar la acción', 'clasificador correcto después del número (杯, 个, 本…)'],
+        vocabulario: [
+          { zh: '今天早上', py: 'jīntiān zǎoshang', es: 'esta mañana' },
+          { zh: '吃', py: 'chī', es: 'comer' },
+          { zh: '早饭', py: 'zǎofàn', es: 'desayuno' },
+          { zh: '喝', py: 'hē', es: 'beber' },
+          { zh: '咖啡', py: 'kāfēi', es: 'café' },
+          { zh: '已经', py: 'yǐjīng', es: 'ya' },
+          { zh: '然后', py: 'ránhòu', es: 'después' }
+        ],
+        modelos: [
+          { zh: '今天早上我吃了两个鸡蛋，还喝了一杯咖啡。', py: 'Jīntiān zǎoshang wǒ chī le liǎng ge jīdàn, hái hē le yì bēi kāfēi.', es: 'Esta mañana me comí dos huevos y además me tomé un café.' },
+          { zh: '今天早上我已经吃了早饭，然后去了教室。', py: 'Jīntiān zǎoshang wǒ yǐjīng chī le zǎofàn, ránhòu qù le jiàoshì.', es: 'Esta mañana ya había desayunado y después fui al aula.' }
+        ],
+        explicacion: 'Con dos acciones seguidas, cada verbo lleva su propio 了. 还 (además) va antes del segundo verbo; 然后 (después) abre la segunda frase.'
+      },
+      {
+        id: 'le-02',
+        consigna: 'Di dos cosas que compraste la semana pasada, con la cantidad delante del sustantivo.',
+        contexto: 'En clase te piden hablar de tus compras recientes y de lo que gastaste.',
+        molde: '上个星期我买了 ___ 和 ___ 。',
+        objetivo: ['verbo + 了 + cantidad + clasificador', 'clasificador de ropa (件) y de libros (本)'],
+        vocabulario: [
+          { zh: '上个星期', py: 'shàng ge xīngqī', es: 'la semana pasada' },
+          { zh: '买', py: 'mǎi', es: 'comprar' },
+          { zh: '本', py: 'běn', es: 'clasificador de libros' },
+          { zh: '件', py: 'jiàn', es: 'clasificador de ropa' },
+          { zh: '衣服', py: 'yīfu', es: 'ropa' },
+          { zh: '花', py: 'huā', es: 'gastar (dinero)' }
+        ],
+        modelos: [
+          { zh: '上个星期我买了两本书和一件衣服。', py: 'Shàng ge xīngqī wǒ mǎi le liǎng běn shū hé yí jiàn yīfu.', es: 'La semana pasada compré dos libros y una prenda de ropa.' },
+          { zh: '上个星期我买了一台电脑，花了很多钱。', py: 'Shàng ge xīngqī wǒ mǎi le yì tái diànnǎo, huā le hěn duō qián.', es: 'La semana pasada compré un ordenador y gasté mucho dinero.' }
+        ],
+        explicacion: 'Cada sustantivo pide su clasificador: 本 para libros, 件 para ropa, 台 para máquinas. El 了 va antes del número, nunca al final de la frase.'
+      }
+    ]
+  },
+
+  {
+    tema: 'guo', titulo: '过 · la experiencia vivida', corto: 'Lo que ya has hecho alguna vez', nivel: 'HSK2',
+    chuleta: '过 detrás del verbo dice "esto ya lo viví alguna vez", sin decir cuándo. La negación es 没(有)…过. Con 过 la pregunta se cierra con 吗, no con 了.',
+    items: [
+      {
+        id: 'guo-01',
+        consigna: 'Habla de un lugar que ya has visitado y de cómo era.',
+        contexto: 'Conoces a alguien nuevo y os presentáis hablando de viajes.',
+        molde: '我去过 ___ ，那里的 ___ 很 ___ 。',
+        objetivo: ['verbo + 过 para experiencia', 'valoración con 很 + adjetivo'],
+        vocabulario: [
+          { zh: '去过', py: 'qù guo', es: 'he ido (alguna vez)' },
+          { zh: '北京', py: 'Běijīng', es: 'Pekín' },
+          { zh: '上海', py: 'Shànghǎi', es: 'Shanghái' },
+          { zh: '风景', py: 'fēngjǐng', es: 'paisaje' },
+          { zh: '好看', py: 'hǎokàn', es: 'bonito' },
+          { zh: '次', py: 'cì', es: 'vez (veces)' }
+        ],
+        modelos: [
+          { zh: '我去过北京，那里的风景很好看。', py: 'Wǒ qù guo Běijīng, nàlǐ de fēngjǐng hěn hǎokàn.', es: 'He estado en Pekín; el paisaje de allí es muy bonito.' },
+          { zh: '我去过上海两次，但是没去过广州。', py: 'Wǒ qù guo Shànghǎi liǎng cì, dànshì méi qù guo Guǎngzhōu.', es: 'He estado en Shanghái dos veces, pero no he estado en Cantón.' }
+        ],
+        explicacion: 'La frecuencia va después del verbo: 去过两次. La experiencia negativa se dice 没去过, nunca 不去过.'
+      },
+      {
+        id: 'guo-02',
+        consigna: 'Pregunta a alguien si ha probado una comida china y contesta que tú todavía no.',
+        contexto: 'Estáis en un restaurante y el camarero recomienda el plato de la casa.',
+        molde: '你吃过 ___ 吗？我还没 ___ 过。',
+        objetivo: ['pregunta con 过 + 吗', 'negación 还没…过'],
+        vocabulario: [
+          { zh: '吃过', py: 'chī guo', es: 'has comido (alguna vez)' },
+          { zh: '烤鸭', py: 'kǎoyā', es: 'pato asado' },
+          { zh: '饺子', py: 'jiǎozi', es: 'empanadillas chinas' },
+          { zh: '火锅', py: 'huǒguō', es: 'olla picante' },
+          { zh: '辣', py: 'là', es: 'picante' },
+          { zh: '还没', py: 'hái méi', es: 'todavía no' }
+        ],
+        modelos: [
+          { zh: '你吃过北京烤鸭吗？我还没吃过。', py: 'Nǐ chī guo Běijīng kǎoyā ma? Wǒ hái méi chī guo.', es: '¿Has comido pato asado de Pekín? Yo todavía no.' },
+          { zh: '你吃过火锅吗？我吃过两次，非常辣。', py: 'Nǐ chī guo huǒguō ma? Wǒ chī guo liǎng cì, fēicháng là.', es: '¿Has comido olla picante? La he comido dos veces, pica muchísimo.' }
+        ],
+        explicacion: '还没…过 lleva 过 aunque sea negativo; 还没 añade "y se espera que pase". 非常 es más fuerte que 很 y no necesita 的.'
+      }
+    ]
+  },
+
+  {
+    tema: 'bi', titulo: '比 · comparar', corto: 'Más que, menos que', nivel: 'HSK2',
+    chuleta: 'A 比 B + adjetivo, sin 很 en medio: 他比我高. La versión negativa natural no es 不比 sino A 没有 B (那么) + adjetivo.',
+    items: [
+      {
+        id: 'bi-01',
+        consigna: 'Compara a dos personas de tu familia en altura y en lo ocupadas que están.',
+        contexto: 'Presentas a tu familia en una clase de conversación.',
+        molde: 'A 比 B ___ ，但是 ___ 。',
+        objetivo: ['A 比 B + adjetivo sin 很', 'contraste con 但是'],
+        vocabulario: [
+          { zh: '比', py: 'bǐ', es: 'más que (comparar)' },
+          { zh: '高', py: 'gāo', es: 'alto' },
+          { zh: '忙', py: 'máng', es: 'ocupado' },
+          { zh: '弟弟', py: 'dìdi', es: 'hermano menor' },
+          { zh: '姐姐', py: 'jiějie', es: 'hermana mayor' },
+          { zh: '但是', py: 'dànshì', es: 'pero' }
+        ],
+        modelos: [
+          { zh: '我弟弟比我高，但是他比我忙。', py: 'Wǒ dìdi bǐ wǒ gāo, dànshì tā bǐ wǒ máng.', es: 'Mi hermano menor es más alto que yo, pero está más ocupado que yo.' },
+          { zh: '我姐姐比我大三岁，她比我安静。', py: 'Wǒ jiějie bǐ wǒ dà sān suì, tā bǐ wǒ ānjìng.', es: 'Mi hermana mayor es tres años mayor que yo y es más tranquila que yo.' }
+        ],
+        explicacion: 'La diferencia se pone delante del adjetivo: 大三岁, 高一点儿. Nunca 比他很高: el 很 anula la comparación.'
+      },
+      {
+        id: 'bi-02',
+        consigna: 'Di que algo no es tan caro como otra cosa, usando 没有…那么.',
+        contexto: 'Comparas dos tiendas del barrio antes de decidir dónde comprar.',
+        molde: '___ 没有 ___ 那么 ___ 。',
+        objetivo: ['A 没有 B 那么 + adjetivo', 'adjetivo con 的 delante del sustantivo'],
+        vocabulario: [
+          { zh: '没有', py: 'méiyǒu', es: 'no tan… como' },
+          { zh: '那么', py: 'nàme', es: 'tan' },
+          { zh: '贵', py: 'guì', es: 'caro' },
+          { zh: '便宜', py: 'piányi', es: 'barato' },
+          { zh: '商店', py: 'shāngdiàn', es: 'tienda' },
+          { zh: '这家', py: 'zhè jiā', es: 'esta (tienda)' }
+        ],
+        modelos: [
+          { zh: '这家商店的衣服没有那家那么贵。', py: 'Zhè jiā shāngdiàn de yīfu méiyǒu nà jiā nàme guì.', es: 'La ropa de esta tienda no es tan cara como la de aquella.' },
+          { zh: '今天的天气没有昨天那么冷。', py: 'Jīntiān de tiānqì méiyǒu zuótiān nàme lěng.', es: 'El tiempo de hoy no es tan frío como el de ayer.' }
+        ],
+        explicacion: '那么 se puede quitar y la frase sigue bien, pero sin él suena más seca. El 的 posesivo es obligatorio: 商店的衣服.'
+      }
+    ]
+  },
+
+  {
+    tema: 'ba', titulo: '把 · mover el objeto', corto: 'Qué hice con la cosa', nivel: 'HSK2',
+    chuleta: '把 adelanta el objeto para decir qué le pasó: 把 + objeto conocido + verbo + resultado (在/到 + lugar, 关上, 打开) + 了. El verbo nunca queda solo.',
+    items: [
+      {
+        id: 'ba-01',
+        consigna: 'Explica dónde dejaste tus llaves, usando 把.',
+        contexto: 'No encuentras las llaves y tu compañero de piso te ayuda a buscarlas.',
+        molde: '我把 ___ 放在 ___ 了。',
+        objetivo: ['把 + objeto + 放在 + lugar + 了', 'sufijo local correcto (上, 里)'],
+        vocabulario: [
+          { zh: '把', py: 'bǎ', es: 'partícula que adelanta el objeto' },
+          { zh: '钥匙', py: 'yàoshi', es: 'llaves' },
+          { zh: '放', py: 'fàng', es: 'poner, dejar' },
+          { zh: '桌子', py: 'zhuōzi', es: 'mesa' },
+          { zh: '书包', py: 'shūbāo', es: 'mochila' },
+          { zh: '上', py: 'shàng', es: 'encima' },
+          { zh: '里', py: 'lǐ', es: 'dentro' }
+        ],
+        modelos: [
+          { zh: '我把钥匙放在桌子上了。', py: 'Wǒ bǎ yàoshi fàng zài zhuōzi shàng le.', es: 'Dejé las llaves encima de la mesa.' },
+          { zh: '我把书放在书包里了，你找一找。', py: 'Wǒ bǎ shū fàng zài shūbāo lǐ le, nǐ zhǎo yi zhǎo.', es: 'Puse el libro dentro de la mochila, busca un poco.' }
+        ],
+        explicacion: '放在 + lugar es el "resultado" que el verbo necesita. Sin 在 o sin el sufijo local, 把 queda cojo.'
+      },
+      {
+        id: 'ba-02',
+        consigna: 'Pide a alguien que abra o cierre algo, usando 请…把…',
+        contexto: 'Hace frío en casa y le pides a tu compañero que cierre la ventana.',
+        molde: '请把 ___ ___ ，___ 。',
+        objetivo: ['请 + 把 + objeto + verbo de resultado', 'justificación con 太…了'],
+        vocabulario: [
+          { zh: '请', py: 'qǐng', es: 'por favor' },
+          { zh: '打开', py: 'dǎkāi', es: 'abrir' },
+          { zh: '关上', py: 'guānshàng', es: 'cerrar' },
+          { zh: '窗户', py: 'chuānghu', es: 'ventana' },
+          { zh: '灯', py: 'dēng', es: 'luz' },
+          { zh: '黑', py: 'hēi', es: 'oscuro' }
+        ],
+        modelos: [
+          { zh: '请把窗户关上，外面很冷。', py: 'Qǐng bǎ chuānghu guān shàng, wàimiàn hěn lěng.', es: 'Por favor, cierra la ventana, fuera hace mucho frío.' },
+          { zh: '请把灯打开，房间里太黑了。', py: 'Qǐng bǎ dēng dǎkāi, fángjiān lǐ tài hēi le.', es: 'Por favor, enciende la luz, está demasiado oscuro en la habitación.' }
+        ],
+        explicacion: '关上 y 打开 son verbos con resultado incorporado, la forma típica de cerrar una frase con 把. 太…了 cierra la justificación.'
+      }
+    ]
+  },
+
+  {
+    tema: 'bei', titulo: '被 · la pasiva', corto: 'Lo que alguien me hizo', nivel: 'HSK3',
+    chuleta: '被 + agente + verbo + resultado + 了. El agente se puede omitir: 我的手机被弄坏了. En chino la pasiva con 被 casi siempre es desagradable: se usa para problemas.',
+    items: [
+      {
+        id: 'bei-01',
+        consigna: 'Cuenta algo tuyo que se rompió o se perdió, y quién lo hizo.',
+        contexto: 'Le explicas a tu madre por qué tu móvil no funciona.',
+        molde: '我的 ___ 被 ___ ___ 了。',
+        objetivo: ['被 + agente + verbo + resultado', '了 al final de la frase'],
+        vocabulario: [
+          { zh: '被', py: 'bèi', es: 'marca de pasiva' },
+          { zh: '弄坏', py: 'nòng huài', es: 'romper, estropear' },
+          { zh: '丢', py: 'diū', es: 'perder' },
+          { zh: '手机', py: 'shǒujī', es: 'móvil' },
+          { zh: '弟弟', py: 'dìdi', es: 'hermano menor' },
+          { zh: '自行车', py: 'zìxíngchē', es: 'bicicleta' }
+        ],
+        modelos: [
+          { zh: '我的手机被弟弟弄坏了。', py: 'Wǒ de shǒujī bèi dìdi nòng huài le.', es: 'Mi hermano menor me rompió el móvil.' },
+          { zh: '我的自行车被别人骑走了。', py: 'Wǒ de zìxíngchē bèi biéren qí zǒu le.', es: 'Alguien se llevó mi bicicleta montada.' }
+        ],
+        explicacion: '弄坏 y 骑走 llevan el resultado pegado al verbo; sin ese complemento la frase queda incompleta. El 了 cierra al final, no detrás de 被.'
+      },
+      {
+        id: 'bei-02',
+        consigna: 'Explica un problema que te hizo llegar tarde, usando 被 y 所以.',
+        contexto: 'Llegas tarde al trabajo y tienes que justificarte con tu jefe.',
+        molde: '我的 ___ 被 ___ 了，所以我 ___ 。',
+        objetivo: ['被 sin agente explícito', 'consecuencia con 所以'],
+        vocabulario: [
+          { zh: '电脑', py: 'diànnǎo', es: 'ordenador' },
+          { zh: '拿走', py: 'ná zǒu', es: 'llevarse' },
+          { zh: '淋坏', py: 'lín huài', es: 'estropearse por la lluvia' },
+          { zh: '同事', py: 'tóngshì', es: 'compañero de trabajo' },
+          { zh: '迟到', py: 'chídào', es: 'llegar tarde' },
+          { zh: '所以', py: 'suǒyǐ', es: 'por eso' }
+        ],
+        modelos: [
+          { zh: '我的电脑被同事拿走了，所以今天我不能工作。', py: 'Wǒ de diànnǎo bèi tóngshì ná zǒu le, suǒyǐ jīntiān wǒ bù néng gōngzuò.', es: 'Mi compañero se llevó mi ordenador, así que hoy no puedo trabajar.' },
+          { zh: '我的电脑被雨淋坏了，所以我迟到了。', py: 'Wǒ de diànnǎo bèi yǔ lín huài le, suǒyǐ wǒ chídào le.', es: 'La lluvia me estropeó el ordenador, por eso llegué tarde.' }
+        ],
+        explicacion: 'Cuando el culpable es obvio o no importa, se dice 被 + verbo directamente. 所以 abre la consecuencia; el sujeto puede repetirse detrás.'
+      }
+    ]
+  },
+
+  {
+    tema: 'conectores', titulo: '因为 / 虽然 · causa y concesión', corto: 'Porque y aunque', nivel: 'HSK2',
+    chuleta: '因为 A，所以 B (porque A, por eso B). 虽然 A，但是 B (aunque A, pero B). En chino los dos conectores conviven en la misma frase; en español suena redundante, en chino es lo normal.',
+    items: [
+      {
+        id: 'con-01',
+        consigna: 'Explica por qué no fuiste a una cita o a una fiesta.',
+        contexto: 'Un amigo te reclama por tu ausencia y le cuentas qué te pasó.',
+        molde: '因为 ___ ，所以 ___ 。',
+        objetivo: ['因为 … 所以 …', 'negación de un hecho pasado con 没'],
+        vocabulario: [
+          { zh: '因为', py: 'yīnwèi', es: 'porque' },
+          { zh: '所以', py: 'suǒyǐ', es: 'por eso' },
+          { zh: '生病', py: 'shēngbìng', es: 'enfermarse' },
+          { zh: '加班', py: 'jiābān', es: 'hacer horas extra' },
+          { zh: '生日会', py: 'shēngrì huì', es: 'fiesta de cumpleaños' },
+          { zh: '没去', py: 'méi qù', es: 'no fui' }
+        ],
+        modelos: [
+          { zh: '因为昨天我生病了，所以没去你的生日会。', py: 'Yīnwèi zuótiān wǒ shēngbìng le, suǒyǐ méi qù nǐ de shēngrì huì.', es: 'Como ayer me puse enfermo, no fui a tu cumpleaños.' },
+          { zh: '因为我要加班，所以周末不能去爬山。', py: 'Yīnwèi wǒ yào jiābān, suǒyǐ zhōumò bù néng qù pá shān.', es: 'Como tengo que hacer horas extra, este fin de semana no puedo ir a la montaña.' }
+        ],
+        explicacion: 'En pasado, la negación de una acción hecha es 没, no 不: 没去. El 了 del primer clause pertenece a 生病, no al 因为.'
+      },
+      {
+        id: 'con-02',
+        consigna: 'Reconoce algo bueno de un sitio que no te acaba de gustar, con 虽然…但是.',
+        contexto: 'Escribes una redacción corta sobre la ciudad donde vives.',
+        molde: '虽然 ___ ，但是 ___ 。',
+        objetivo: ['虽然 … 但是 …', 'dos adjetivos valorativos con 很'],
+        vocabulario: [
+          { zh: '虽然', py: 'suīrán', es: 'aunque' },
+          { zh: '但是', py: 'dànshì', es: 'pero' },
+          { zh: '吵', py: 'chǎo', es: 'ruidoso' },
+          { zh: '方便', py: 'fāngbiàn', es: 'cómodo, práctico' },
+          { zh: '房租', py: 'fángzū', es: 'alquiler' },
+          { zh: '离', py: 'lí', es: 'a (distancia de)' }
+        ],
+        modelos: [
+          { zh: '虽然这个城市很吵，但是生活很方便。', py: 'Suīrán zhège chéngshì hěn chǎo, dànshì shēnghuó hěn fāngbiàn.', es: 'Aunque esta ciudad es muy ruidosa, la vida es muy cómoda.' },
+          { zh: '虽然房租很贵，但是离公司很近。', py: 'Suīrán fángzū hěn guì, dànshì lí gōngsī hěn jìn.', es: 'Aunque el alquiler es caro, está muy cerca de la oficina.' }
+        ],
+        explicacion: 'Dentro de 虽然…但是 no entra 也. 离 + lugar + 近/远 es la estructura de distancia, sin 的.'
+      }
+    ]
+  },
+
+  {
+    tema: 'cai-jiu', titulo: '才 / 就 · la expectativa de tiempo', corto: 'Antes o después de lo esperado', nivel: 'HSK2',
+    chuleta: '就 = antes de lo esperado o enseguida. 才 = más tarde de lo esperado, con un punto de reproche. Los dos van delante del verbo, nunca al final.',
+    items: [
+      {
+        id: 'cj-01',
+        consigna: 'Contrasta la hora a la que llegaste tú y a la que llegó otra persona.',
+        contexto: 'Le cuentas a un compañero cómo fue la reunión de ayer.',
+        molde: '我 ___ 就 ___ 了，他 ___ 才 ___ 。',
+        objetivo: ['就 antes del verbo', '才 antes del verbo con hora tardía'],
+        vocabulario: [
+          { zh: '就', py: 'jiù', es: 'ya, tan pronto' },
+          { zh: '才', py: 'cái', es: 'apenas, tan tarde' },
+          { zh: '到', py: 'dào', es: 'llegar' },
+          { zh: '办公室', py: 'bàngōngshì', es: 'oficina' },
+          { zh: '八点', py: 'bā diǎn', es: 'las ocho' },
+          { zh: '开会', py: 'kāihuì', es: 'reunirse' }
+        ],
+        modelos: [
+          { zh: '我八点就到了，他十点才来。', py: 'Wǒ bā diǎn jiù dào le, tā shí diǎn cái lái.', es: 'Yo llegué ya a las ocho; él no vino hasta las diez.' },
+          { zh: '他三点就做完了，我五点才做完。', py: 'Tā sān diǎn jiù zuò wán le, wǒ wǔ diǎn cái zuò wán.', es: 'Él terminó ya a las tres; yo no acabé hasta las cinco.' }
+        ],
+        explicacion: 'La hora va antes de 就/才. 就 + 了 marca que se cumplió pronto; 才 no lleva 了 delante del verbo, lo lleva la frase.'
+      },
+      {
+        id: 'cj-02',
+        consigna: 'Explica que algo se retrasó por una razón concreta.',
+        contexto: 'Entregaste la tarea muy tarde y das la explicación en clase.',
+        molde: '因为 ___ ，所以我 ___ 才 ___ 。',
+        objetivo: ['因为 … 所以 … con 才', 'justificar un retraso'],
+        vocabulario: [
+          { zh: '路上', py: 'lùshang', es: 'en el camino' },
+          { zh: '堵车', py: 'dǔchē', es: 'atasco' },
+          { zh: '交', py: 'jiāo', es: 'entregar' },
+          { zh: '作业', py: 'zuòyè', es: 'tarea' },
+          { zh: '十二点', py: "shí'èr diǎn", es: 'las doce' },
+          { zh: '修理', py: 'xiūlǐ', es: 'reparar' }
+        ],
+        modelos: [
+          { zh: '因为路上堵车，所以我九点才到学校。', py: 'Yīnwèi lùshang dǔchē, suǒyǐ wǒ jiǔ diǎn cái dào xuéxiào.', es: 'Como había atasco, no llegué a la escuela hasta las nueve.' },
+          { zh: '因为电脑坏了，所以我昨天晚上十二点才交作业。', py: 'Yīnwèi diànnǎo huài le, suǒyǐ wǒ zuótiān wǎnshang shí\'èr diǎn cái jiāo zuòyè.', es: 'Como el ordenador se estropeó, no entregué la tarea hasta las doce de anoche.' }
+        ],
+        explicacion: '才 se pega al verbo que se retrasó, no a la hora. 坏了 es "se estropeó": verbo + 了 sin objeto.'
+      }
+    ]
+  },
+
+  {
+    tema: 'shi-de', titulo: '是…的 · la circunstancia', corto: 'Cómo pasó, no qué pasó', nivel: 'HSK2',
+    chuleta: 'Cuando el hecho ya ocurrió y quieres destacar cómo, cuándo o dónde pasó, lo envuelves con 是…的: 我是坐地铁来的. El hecho se da por sabido; lo nuevo es la circunstancia.',
+    items: [
+      {
+        id: 'sd-01',
+        consigna: 'Explica cómo llegaste a una cita y por qué elegiste ese medio.',
+        contexto: 'Llegas a una entrevista y comentas el trayecto con la recepcionista.',
+        molde: '我是 ___ 来的，因为 ___ 。',
+        objetivo: ['是 … 的 envolviendo el medio o el tiempo', 'justificación con 太…了'],
+        vocabulario: [
+          { zh: '坐', py: 'zuò', es: 'tomar (un transporte)' },
+          { zh: '地铁', py: 'dìtiě', es: 'metro' },
+          { zh: '打车', py: 'dǎchē', es: 'tomar un taxi' },
+          { zh: '高铁', py: 'gāotiě', es: 'tren de alta velocidad' },
+          { zh: '小时', py: 'xiǎoshí', es: 'hora (duración)' },
+          { zh: '贵', py: 'guì', es: 'caro' }
+        ],
+        modelos: [
+          { zh: '我是坐地铁来的，因为打车太贵了。', py: 'Wǒ shì zuò dìtiě lái de, yīnwèi dǎchē tài guì le.', es: 'Vine en metro, porque el taxi es demasiado caro.' },
+          { zh: '我们是昨天下午到的，坐了六个小时的高铁。', py: 'Wǒmen shì zuótiān xiàwǔ dào de, zuò le liù ge xiǎoshí de gāotiě.', es: 'Llegamos ayer por la tarde; fueron seis horas de tren.' }
+        ],
+        explicacion: '是 va delante de la circunstancia y 的 al final, justo antes de la coma. Si el verbo lleva objeto, 的 se pone delante del objeto: 我是昨天买的票.'
+      },
+      {
+        id: 'sd-02',
+        consigna: 'Pregunta a alguien cómo se enteró de una noticia y contesta tú.',
+        contexto: 'Te enteras de que un amigo cambió de trabajo y quieres saber cómo lo supo.',
+        molde: '你是怎么 ___ 的？我是 ___ 的。',
+        objetivo: ['pregunta 是怎么…的', 'respuesta con la misma estructura'],
+        vocabulario: [
+          { zh: '怎么', py: 'zěnme', es: 'cómo' },
+          { zh: '知道', py: 'zhīdào', es: 'saber' },
+          { zh: '听说', py: 'tīngshuō', es: 'oír decir' },
+          { zh: '消息', py: 'xiāoxi', es: 'noticia' },
+          { zh: '网上', py: 'wǎngshang', es: 'en internet' },
+          { zh: '看到', py: 'kàn dào', es: 'ver, encontrarse' }
+        ],
+        modelos: [
+          { zh: '你是怎么知道这个消息的？我是听同事说的。', py: 'Nǐ shì zěnme zhīdào zhège xiāoxi de? Wǒ shì tīng tóngshì shuō de.', es: '¿Cómo te enteraste de esta noticia? Me lo dijo un compañero.' },
+          { zh: '你是怎么找到这份工作的？我是在网上看到的。', py: 'Nǐ shì zěnme zhǎo dào zhè fèn gōngzuò de? Wǒ shì zài wǎngshang kàn dào de.', es: '¿Cómo encontraste este trabajo? Lo vi en internet.' }
+        ],
+        explicacion: 'La pregunta abre con 是怎么 y cierra con 的. 听说 no necesita sujeto: es "se dice que" o "me han dicho".'
+      }
+    ]
+  }
+]);
+
+/* Vocabulario chino: caracteres de alta frecuencia y bloques de uso inmediato.
+   Cada entrada lleva id estable, hanzi, pinyin con tonos, traducción, nivel HSK,
+   una nota de uso y las palabras que se construyen con ese carácter.
+   Los ids no cambian nunca: los borradores se guardan contra ellos. */
+window.ZH_VOCAB = (window.ZH_VOCAB || []).concat([
+
+  /* ---------------- caracteres: los que aparecen en casi todo ---------------- */
+  { id: 'zi-wo', hanzi: '我', pinyin: 'wǒ', es: 'yo', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Con 们 forma el plural: 我们. Delante de un sustantivo posesivo no lleva 的 si es familia: 我妈妈.',
+    palabras: [{ zh: '我们', py: 'wǒmen', es: 'nosotros' }] },
+  { id: 'zi-ni', hanzi: '你', pinyin: 'nǐ', es: 'tú', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Para tratar de usted existe 您 (nín), que se usa con clientes y personas mayores.',
+    palabras: [{ zh: '你们', py: 'nǐmen', es: 'vosotros' }, { zh: '您', py: 'nín', es: 'usted' }] },
+  { id: 'zi-ta-el', hanzi: '他', pinyin: 'tā', es: 'él', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Se pronuncia igual que 她 (ella) y 它 (ello); solo cambia el carácter escrito.',
+    palabras: [{ zh: '他们', py: 'tāmen', es: 'ellos' }] },
+  { id: 'zi-ta-ella', hanzi: '她', pinyin: 'tā', es: 'ella', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'El radical de mujer (女) a la izquierda es lo único que la distingue de 他 en la escritura.',
+    palabras: [{ zh: '她们', py: 'tāmen', es: 'ellas' }] },
+  { id: 'zi-shi', hanzi: '是', pinyin: 'shì', es: 'ser', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Une dos sustantivos: 我是学生. Con adjetivos NO se usa: se dice 我很忙, nunca 我是忙.',
+    palabras: [{ zh: '是不是', py: 'shì bu shì', es: '¿es o no es?' }, { zh: '但是', py: 'dànshì', es: 'pero' }] },
+  { id: 'zi-bu', hanzi: '不', pinyin: 'bù', es: 'no', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Ante una sílaba de cuarto tono cambia a segundo: 不是 se lee bú shì. Nunca niega 有.',
+    palabras: [{ zh: '不是', py: 'bú shì', es: 'no es' }, { zh: '不同', py: 'bùtóng', es: 'distinto' }] },
+  { id: 'zi-you', hanzi: '有', pinyin: 'yǒu', es: 'tener, haber', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Su negación es 没有 (méiyǒu). "不有" no existe.',
+    palabras: [{ zh: '没有', py: 'méiyǒu', es: 'no tener' }, { zh: '有时候', py: 'yǒu shíhou', es: 'a veces' }] },
+  { id: 'zi-zai', hanzi: '在', pinyin: 'zài', es: 'estar en, en', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Va antes del lugar: 我在家里. También marca la acción en curso: 我在看书.',
+    palabras: [{ zh: '现在', py: 'xiànzài', es: 'ahora' }, { zh: '正在', py: 'zhèngzài', es: 'en este momento' }] },
+  { id: 'zi-ren', hanzi: '人', pinyin: 'rén', es: 'persona', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Forma gentilicios: 中国人, 外国人. Es uno de los caracteres con más apariciones en texto.',
+    palabras: [{ zh: '中国人', py: 'Zhōngguó rén', es: 'chino (persona)' }, { zh: '大人', py: 'dàren', es: 'adulto' }] },
+  { id: 'zi-da', hanzi: '大', pinyin: 'dà', es: 'grande', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'En 大夫 (dàifu) se lee distinto y significa médico: el contexto manda.',
+    palabras: [{ zh: '大学', py: 'dàxué', es: 'universidad' }, { zh: '大家', py: 'dàjiā', es: 'todos' }] },
+  { id: 'zi-xiao', hanzi: '小', pinyin: 'xiǎo', es: 'pequeño', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Se combina muy bien: 小学 (primaria), 小心 (cuidado), 小时 (hora).',
+    palabras: [{ zh: '小时', py: 'xiǎoshí', es: 'hora (duración)' }, { zh: '小心', py: 'xiǎoxīn', es: 'cuidado' }] },
+  { id: 'zi-hao', hanzi: '好', pinyin: 'hǎo', es: 'bueno, bien', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Como saludo 你好 funciona a cualquier hora. En 爱好 (àihào) cambia a cuarto tono.',
+    palabras: [{ zh: '好看', py: 'hǎokàn', es: 'bonito' }, { zh: '好像', py: 'hǎoxiàng', es: 'parece que' }] },
+  { id: 'zi-duo', hanzi: '多', pinyin: 'duō', es: 'mucho', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Preguntando: 多少钱 (cuánto cuesta), 多大 (qué edad), 多少 (cuántos).',
+    palabras: [{ zh: '多少', py: 'duōshao', es: 'cuánto' }, { zh: '很多', py: 'hěn duō', es: 'muchos' }] },
+  { id: 'zi-tian', hanzi: '天', pinyin: 'tiān', es: 'día, cielo', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Día del calendario y también estado del tiempo: 今天天气很好.',
+    palabras: [{ zh: '今天', py: 'jīntiān', es: 'hoy' }, { zh: '明天', py: 'míngtiān', es: 'mañana' }] },
+  { id: 'zi-nian', hanzi: '年', pinyin: 'nián', es: 'año', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'El año se dice con sus cifras: 二〇二六年. Para edad se usa 岁, no 年.',
+    palabras: [{ zh: '去年', py: 'qùnián', es: 'el año pasado' }, { zh: '新年', py: 'xīnnián', es: 'año nuevo' }] },
+  { id: 'zi-yue', hanzi: '月', pinyin: 'yuè', es: 'mes, luna', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Los meses son números + 月: 一月, 十二月. No hay nombres propios.',
+    palabras: [{ zh: '一月', py: 'yīyuè', es: 'enero' }, { zh: '月票', py: 'yuèpiào', es: 'abono mensual' }] },
+  { id: 'zi-ri', hanzi: '日', pinyin: 'rì', es: 'día, sol', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Más formal que 天; aparece en fechas escritas y en 生日 (cumpleaños).',
+    palabras: [{ zh: '生日', py: 'shēngrì', es: 'cumpleaños' }, { zh: '日子', py: 'rìzi', es: 'día, fecha' }] },
+  { id: 'zi-shi-tiempo', hanzi: '时', pinyin: 'shí', es: 'tiempo, hora', tipo: 'caracter', nivel: 'HSK2',
+    nota: 'La hora del reloj se pregunta 几点, no con 时. 时 aparece en 时间 y 时候.',
+    palabras: [{ zh: '时间', py: 'shíjiān', es: 'tiempo' }, { zh: '时候', py: 'shíhou', es: 'momento' }] },
+  { id: 'zi-fen', hanzi: '分', pinyin: 'fēn', es: 'minuto, dividir', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Los minutos se dicen con 分: 三点二十分. Como verbo, dividir o separar.',
+    palabras: [{ zh: '分钟', py: 'fēnzhōng', es: 'minuto' }, { zh: '十分', py: 'shífēn', es: 'muy, sumamente' }] },
+  { id: 'zi-xue', hanzi: '学', pinyin: 'xué', es: 'estudiar, aprender', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Por sí solo es verbo; como sufijo nombra disciplinas: 数学, 文学.',
+    palabras: [{ zh: '学生', py: 'xuésheng', es: 'estudiante' }, { zh: '学习', py: 'xuéxí', es: 'estudiar' }] },
+  { id: 'zi-sheng', hanzi: '生', pinyin: 'shēng', es: 'nacer, vida', tipo: 'caracter', nivel: 'HSK2',
+    nota: 'En 学生 se lee en tono neutro (xuésheng); en 生日 mantiene el primer tono.',
+    palabras: [{ zh: '医生', py: 'yīshēng', es: 'médico' }, { zh: '先生', py: 'xiānsheng', es: 'señor' }] },
+  { id: 'zi-lao', hanzi: '老', pinyin: 'lǎo', es: 'viejo', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'En 老师 no significa viejo: es un prefijo de respeto. Igual en 老板 (jefe).',
+    palabras: [{ zh: '老师', py: 'lǎoshī', es: 'profesor' }, { zh: '老人', py: 'lǎorén', es: 'anciano' }] },
+  { id: 'zi-chi', hanzi: '吃', pinyin: 'chī', es: 'comer', tipo: 'caracter', nivel: 'HSK1',
+    nota: '吃 + 饭 es la forma normal de decir comer; 吃药 es tomar medicina, no comerla.',
+    palabras: [{ zh: '吃饭', py: 'chīfàn', es: 'comer' }, { zh: '好吃', py: 'hǎochī', es: 'sabroso' }] },
+  { id: 'zi-he', hanzi: '喝', pinyin: 'hē', es: 'beber', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Solo para líquidos; la sopa se 喝, no se 吃.',
+    palabras: [{ zh: '喝水', py: 'hē shuǐ', es: 'beber agua' }, { zh: '喝茶', py: 'hē chá', es: 'tomar té' }] },
+  { id: 'zi-shuo', hanzi: '说', pinyin: 'shuō', es: 'hablar, decir', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Idiomas con 说: 说英语. "Hablar chino" es 说汉语 o 说中文.',
+    palabras: [{ zh: '说话', py: 'shuōhuà', es: 'hablar' }, { zh: '听说', py: 'tīngshuō', es: 'oír decir' }] },
+  { id: 'zi-kan', hanzi: '看', pinyin: 'kàn', es: 'mirar, ver', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Para leer se usa 看书 (mirar libro). En 看病 significa ir al médico.',
+    palabras: [{ zh: '看书', py: 'kàn shū', es: 'leer' }, { zh: '看病', py: 'kànbìng', es: 'ir al médico' }] },
+  { id: 'zi-ting', hanzi: '听', pinyin: 'tīng', es: 'escuchar', tipo: 'caracter', nivel: 'HSK1',
+    nota: '听 + 得/不 + 懂 expresa entender o no de oído: 听不懂 (no entiendo lo que oigo).',
+    palabras: [{ zh: '听见', py: 'tīngjiàn', es: 'oír' }, { zh: '好听', py: 'hǎotīng', es: 'bonito al oído' }] },
+  { id: 'zi-zou', hanzi: '走', pinyin: 'zǒu', es: 'caminar, irse', tipo: 'caracter', nivel: 'HSK1',
+    nota: '走 es a pie; para ir en vehículo se usa 去 o el verbo del medio.',
+    palabras: [{ zh: '走路', py: 'zǒulù', es: 'caminar' }, { zh: '走开', py: 'zǒukāi', es: 'apartarse' }] },
+  { id: 'zi-lai', hanzi: '来', pinyin: 'lái', es: 'venir', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Dirección hacia quien habla: 来. Hacia otro sitio: 去.',
+    palabras: [{ zh: '回来', py: 'huílái', es: 'volver' }, { zh: '原来', py: 'yuánlái', es: 'resulta que' }] },
+  { id: 'zi-qu', hanzi: '去', pinyin: 'qù', es: 'ir', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Se aleja del hablante: 我去学校. Con actividad detrás: 去吃饭 (ir a comer).',
+    palabras: [{ zh: '出去', py: 'chūqù', es: 'salir' }, { zh: '去年', py: 'qùnián', es: 'el año pasado' }] },
+  { id: 'zi-mai', hanzi: '买', pinyin: 'mǎi', es: 'comprar', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'No confundir con 卖 (mài, vender): un trazo de diferencia y significados opuestos.',
+    palabras: [{ zh: '买东西', py: 'mǎi dōngxi', es: 'comprar cosas' }, { zh: '买到', py: 'mǎi dào', es: 'conseguir comprar' }] },
+  { id: 'zi-zuo', hanzi: '做', pinyin: 'zuò', es: 'hacer', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Para actividades y oficios: 做饭, 做作业. Para crear algo físico se prefiere 作 o 制作.',
+    palabras: [{ zh: '做饭', py: 'zuòfàn', es: 'cocinar' }, { zh: '做什么', py: 'zuò shénme', es: '¿qué haces?' }] },
+  { id: 'zi-xiang', hanzi: '想', pinyin: 'xiǎng', es: 'querer, pensar', tipo: 'caracter', nivel: 'HSK1',
+    nota: '想 + verbo = querer hacer. 想 + sustantivo = echar de menos.',
+    palabras: [{ zh: '想家', py: 'xiǎng jiā', es: 'echar de menos casa' }, { zh: '想法', py: 'xiǎngfǎ', es: 'idea' }] },
+  { id: 'zi-hui', hanzi: '会', pinyin: 'huì', es: 'saber hacer', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Habilidad aprendida: 我会说中文. Para capacidad física o permiso se usa 能.',
+    palabras: [{ zh: '会说', py: 'huì shuō', es: 'saber hablar' }, { zh: '一会儿', py: 'yíhuìr', es: 'un rato' }] },
+  { id: 'zi-neng', hanzi: '能', pinyin: 'néng', es: 'poder', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Capacidad o posibilidad real: 我今天不能来. 会 es saber; 能 es poder.',
+    palabras: [{ zh: '能不能', py: 'néng bu néng', es: '¿se puede o no?' }, { zh: '能力', py: 'nénglì', es: 'capacidad' }] },
+  { id: 'zi-jia', hanzi: '家', pinyin: 'jiā', es: 'casa, familia', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Como sufijo nombra especialistas: 画家 (pintor), 作家 (escritor).',
+    palabras: [{ zh: '家里', py: 'jiā lǐ', es: 'en casa' }, { zh: '大家', py: 'dàjiā', es: 'todos' }] },
+  { id: 'zi-dian', hanzi: '电', pinyin: 'diàn', es: 'electricidad', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Delante de un aparato lo nombra: 电脑, 电视, 电话.',
+    palabras: [{ zh: '电脑', py: 'diànnǎo', es: 'ordenador' }, { zh: '电话', py: 'diànhuà', es: 'teléfono' }] },
+  { id: 'zi-hua', hanzi: '话', pinyin: 'huà', es: 'palabra, habla', tipo: 'caracter', nivel: 'HSK1',
+    nota: '电话 es teléfono; 说话 es hablar. El radical de habla (讠) agrupa los verbos de decir.',
+    palabras: [{ zh: '说话', py: 'shuōhuà', es: 'hablar' }, { zh: '普通话', py: 'pǔtōnghuà', es: 'chino estándar' }] },
+  { id: 'zi-che', hanzi: '车', pinyin: 'chē', es: 'vehículo', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Forma el nombre de casi todo lo que rueda: 火车, 汽车, 自行车, 出租车.',
+    palabras: [{ zh: '火车', py: 'huǒchē', es: 'tren' }, { zh: '出租车', py: 'chūzūchē', es: 'taxi' }] },
+  { id: 'zi-qian-dinero', hanzi: '钱', pinyin: 'qián', es: 'dinero', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Preguntar el precio: 多少钱？ En 有钱 significa rico.',
+    palabras: [{ zh: '多少钱', py: 'duōshao qián', es: '¿cuánto cuesta?' }, { zh: '有钱', py: 'yǒu qián', es: 'ser rico' }] },
+  { id: 'zi-qian-antes', hanzi: '前', pinyin: 'qián', es: 'antes, delante', tipo: 'caracter', nivel: 'HSK2',
+    nota: 'Ojo con el homófono 钱 (dinero): mismo sonido qián, otro carácter.',
+    palabras: [{ zh: '以前', py: 'yǐqián', es: 'antes' }, { zh: '前面', py: 'qiánmiàn', es: 'delante' }] },
+  { id: 'zi-hou', hanzi: '后', pinyin: 'hòu', es: 'después, detrás', tipo: 'caracter', nivel: 'HSK2',
+    nota: '以后 es después en el tiempo; 后面 es detrás en el espacio.',
+    palabras: [{ zh: '以后', py: 'yǐhòu', es: 'después' }, { zh: '最后', py: 'zuìhòu', es: 'al final' }] },
+  { id: 'zi-li', hanzi: '里', pinyin: 'lǐ', es: 'dentro', tipo: 'caracter', nivel: 'HSK2',
+    nota: 'Como sufijo local: 家里, 城里. También es una unidad de distancia (500 m).',
+    palabras: [{ zh: '里面', py: 'lǐmiàn', es: 'dentro' }, { zh: '那里', py: 'nàlǐ', es: 'allí' }] },
+  { id: 'zi-ye', hanzi: '也', pinyin: 'yě', es: 'también', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Va siempre antes del verbo, nunca al final como el "también" español: 我也去.',
+    palabras: [{ zh: '也是', py: 'yě shì', es: 'también es' }] },
+  { id: 'zi-dou', hanzi: '都', pinyin: 'dōu', es: 'todos', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Después del sujeto y antes del verbo: 我们都去了. Con 不 delante significa "no todos".',
+    palabras: [{ zh: '都是', py: 'dōu shì', es: 'todos son' }] },
+  { id: 'zi-hen', hanzi: '很', pinyin: 'hěn', es: 'muy', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Con adjetivos hace de cópula: 我很累. Sin 很 una frase como 我累 suena a comparación.',
+    palabras: [{ zh: '很多', py: 'hěn duō', es: 'muchos' }, { zh: '很好', py: 'hěn hǎo', es: 'muy bien' }] },
+  { id: 'zi-tai', hanzi: '太', pinyin: 'tài', es: 'demasiado', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Casi siempre en la pareja 太…了: 太好了, 太贵了. El 了 es obligatorio en esa estructura.',
+    palabras: [{ zh: '太好了', py: 'tài hǎo le', es: 'qué bien' }, { zh: '太贵了', py: 'tài guì le', es: 'demasiado caro' }] },
+  { id: 'zi-qing', hanzi: '请', pinyin: 'qǐng', es: 'por favor, invitar', tipo: 'caracter', nivel: 'HSK1',
+    nota: '请问 abre una pregunta educada. Como verbo: 我请你吃饭 (te invito a comer).',
+    palabras: [{ zh: '请问', py: 'qǐngwèn', es: 'disculpe, ¿puedo preguntar?' }, { zh: '请客', py: 'qǐngkè', es: 'invitar' }] },
+  { id: 'zi-xie', hanzi: '谢', pinyin: 'xiè', es: 'agradecer', tipo: 'caracter', nivel: 'HSK1',
+    nota: '谢谢 duplica el carácter; con 不客气 se responde sin repetirlo.',
+    palabras: [{ zh: '谢谢', py: 'xièxie', es: 'gracias' }, { zh: '不用谢', py: 'bú yòng xiè', es: 'no hay de qué' }] },
+  { id: 'zi-mang', hanzi: '忙', pinyin: 'máng', es: 'ocupado', tipo: 'caracter', nivel: 'HSK1',
+    nota: 'Para preguntar cómo está alguien: 你忙吗？ La respuesta natural es 还行 (más o menos).',
+    palabras: [{ zh: '很忙', py: 'hěn máng', es: 'muy ocupado' }, { zh: '帮忙', py: 'bāngmáng', es: 'ayudar' }] },
+
+  /* ---------------- chunks: bloques que se dicen enteros ---------------- */
+  { id: 'ch-nihao', hanzi: '你好', pinyin: 'nǐ hǎo', es: 'hola', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'Sirve a cualquier hora. Con conocidos se salta a 最近怎么样？ (¿qué tal últimamente?).' },
+  { id: 'ch-xiexie', hanzi: '谢谢', pinyin: 'xièxie', es: 'gracias', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'Se responde 不客气 (de nada) o 没事 (no pasa nada).' },
+  { id: 'ch-bukeqi', hanzi: '不客气', pinyin: 'bú kèqi', es: 'de nada', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'Literal: "no sea ceremonioso". Alternativa más coloquial: 没事儿.' },
+  { id: 'ch-duibuqi', hanzi: '对不起', pinyin: 'duìbuqǐ', es: 'perdón, disculpe', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'Para un error real. Para llamar la atención basta 不好意思 (bù hǎoyìsi).' },
+  { id: 'ch-meiguanxi', hanzi: '没关系', pinyin: 'méi guānxi', es: 'no pasa nada', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'Respuesta a 对不起. Si el daño es material, se añade 没事.' },
+  { id: 'ch-qingwen', hanzi: '请问', pinyin: 'qǐngwèn', es: 'disculpe, ¿puedo preguntar?', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Abre cualquier pregunta a un desconocido: 请问，地铁站在哪儿？' },
+  { id: 'ch-wo-juede', hanzi: '我觉得', pinyin: 'wǒ juéde', es: 'me parece que', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Marca opinión, no hecho. Para algo seguro: 我认为.' },
+  { id: 'ch-yinwei-suoyi', hanzi: '因为…所以…', pinyin: 'yīnwèi… suǒyǐ…', es: 'porque… por eso…', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'En chino se usan juntos sin sonar redundante, al contrario que en español.' },
+  { id: 'ch-suiran-danshi', hanzi: '虽然…但是…', pinyin: 'suīrán… dànshì…', es: 'aunque… pero…', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Nunca lleva 也 dentro. 可是 funciona igual que 但是.' },
+  { id: 'ch-budan-erqie', hanzi: '不但…而且…', pinyin: 'búdàn… érqiě…', es: 'no solo… sino también…', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Los dos van delante de su parte. Para sumar adjetivos: 不但便宜，而且好吃.' },
+  { id: 'ch-yibian', hanzi: '一边…一边…', pinyin: 'yìbiān… yìbiān…', es: 'mientras… al mismo tiempo…', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Dos acciones simultáneas del mismo sujeto: 我一边吃饭，一边看电视.' },
+  { id: 'ch-yuelaiyue', hanzi: '越来越', pinyin: 'yuè lái yuè', es: 'cada vez más', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Solo con cambio progresivo: 越来越冷. No con estados fijos.' },
+  { id: 'ch-chabuduo', hanzi: '差不多', pinyin: 'chàbuduō', es: 'más o menos', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'También "casi": 差不多完了 (casi termino).' },
+  { id: 'ch-mashang', hanzi: '马上', pinyin: 'mǎshàng', es: 'enseguida', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Va antes del verbo: 我马上回来.' },
+  { id: 'ch-zuijin', hanzi: '最近', pinyin: 'zuìjìn', es: 'últimamente', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Vale para pasado reciente y futuro próximo: 最近很忙.' },
+  { id: 'ch-yiqian', hanzi: '以前', pinyin: 'yǐqián', es: 'antes', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Con un tiempo delante: 三年以前. Si va después del verbo, 以前 significa "hace".' },
+  { id: 'ch-yihou', hanzi: '以后', pinyin: 'yǐhòu', es: 'después, más tarde', tipo: 'chunk', nivel: 'HSK2',
+    nota: '以后 sin más es "luego"; 毕业以后 es "después de graduarme".' },
+  { id: 'ch-qishi', hanzi: '其实', pinyin: 'qíshí', es: 'en realidad', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Corrige una impresión: 其实他不忙.' },
+  { id: 'ch-dangran', hanzi: '当然', pinyin: 'dāngrán', es: 'por supuesto', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Respuesta seca; para suavizar: 当然可以.' },
+  { id: 'ch-keneng', hanzi: '可能', pinyin: 'kěnéng', es: 'quizá, posible', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Como adverbio va antes del verbo: 他可能不来了.' },
+  { id: 'ch-yinggai', hanzi: '应该', pinyin: 'yīnggāi', es: 'debería', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Consejo u obligación suave. Más fuerte: 必须 (tener que).' },
+  { id: 'ch-bixu', hanzi: '必须', pinyin: 'bìxū', es: 'tener que', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Obligación externa, sin negociación. Su negación es 不必 (no hace falta).' },
+  { id: 'ch-dasuan', hanzi: '打算', pinyin: 'dǎsuàn', es: 'planear, tener pensado', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Siempre con verbo detrás: 我打算去中国.' },
+  { id: 'ch-yijing', hanzi: '已经', pinyin: 'yǐjīng', es: 'ya', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Casi siempre con 了 al final: 我已经吃了.' },
+  { id: 'ch-hai-meiyou', hanzi: '还没有', pinyin: 'hái méiyǒu', es: 'todavía no', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Contesta a 已经…了吗？ El 还 marca que se espera que ocurra.' },
+  { id: 'ch-yidianr', hanzi: '一点儿', pinyin: 'yìdiǎnr', es: 'un poco', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Delante del sustantivo: 一点儿水. Detrás del adjetivo: 好一点儿.' },
+  { id: 'ch-taihaole', hanzi: '太好了', pinyin: 'tài hǎo le', es: 'qué bien', tipo: 'chunk', nivel: 'HSK1',
+    nota: 'El 了 es obligatorio en 太…了. Entusiasmo, no cortesía.' },
+  { id: 'ch-buhaoyisi', hanzi: '不好意思', pinyin: 'bù hǎoyìsi', es: 'perdón, qué vergüenza', tipo: 'chunk', nivel: 'HSK2',
+    nota: 'Para molestar a alguien o pedir un favor, no para un daño grave.' }
+]);
+
+</script>
+<script>
+/* Motor del módulo de chino: vocabulario (caracteres y chunks) y gramática desde
+   HSK2 con tareas de creación libre. Cada tarea muestra molde, vocabulario útil
+   con pinyin y modelos; la corrección la hace la IA con el prompt copiado.
+   Sin frameworks y sin fetch: la app tiene que abrirse desde file://. */
+(function () {
+  'use strict';
+
+  const VOCAB = window.ZH_VOCAB || [];
+  const GRAM = window.ZH_GRAMATICA || [];
+  const RAIZ = document.getElementById('mod-chino');
+  if (!RAIZ) return;
+
+  const CLAVE_PRACTICA = 'zh-practica-v1';
+  const CLAVE_SEG = 'zh-segmento-v1';
+
+  const estado = {
+    seg: 'gramatica',
+    tema: GRAM.length ? GRAM[0].tema : '',
+    consulta: '',
+    tipo: 'todos',
+    nivel: 'todos'
+  };
+
+  /* ---------- utilidades ---------- */
+
+  /* Todo lo que entra en innerHTML es dato local (nunca red) y pasa por esc();
+     el texto que escribe el usuario solo se reinyecta también escapado. */
+  function esc(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function cargar() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_PRACTICA)) || {}; }
+    catch (e) { return {}; }
+  }
+  function guardar(mapa) {
+    try { localStorage.setItem(CLAVE_PRACTICA, JSON.stringify(mapa)); } catch (e) { /* modo privado */ }
+  }
+  const practicas = cargar();
+
+  function contarPalabras(texto) {
+    const limpio = texto.replace(/[，。！？、；：“”‘’（）《》,.!?;:"'()]/g, ' ');
+    const trozos = limpio.split(/\s+/).filter(Boolean);
+    // El hanzi no separa palabras con espacios: se cuenta por caracteres.
+    const hanzi = (texto.match(/[\u4e00-\u9fff]/g) || []).length;
+    return hanzi > trozos.length ? hanzi : trozos.length;
+  }
+
+  function normalizar(t) {
+    return String(t || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /* ---------- prompt para la IA ---------- */
+
+  function promptIA(item, tema, respuesta) {
+    const vocab = item.vocabulario.map(v => `${v.zh} (${v.py}) = ${v.es}`).join('; ');
+    return [
+      'Actúa como mi profesor de chino mandarín. Te paso una tarea de escritura, el molde que debo usar y mi respuesta.',
+      '',
+      `TAREA: ${item.consigna}`,
+      `SITUACIÓN: ${item.contexto}`,
+      `ESTRUCTURA QUE PRACTICO: ${tema.titulo} — ${tema.chuleta}`,
+      `MOLDE: ${item.molde}`,
+      `DEBO USAR: ${item.objetivo.join('; ')}`,
+      `VOCABULARIO SUGERIDO: ${vocab}`,
+      '',
+      'MI RESPUESTA:',
+      '"""',
+      respuesta,
+      '"""',
+      '',
+      'Corrige y evalúa sin rodeos, en español:',
+      '1. Errores de gramática, orden de la frase, clasificadores y elección de palabra. Cita el fragmento y pon la corrección al lado. Si no hay errores, dilo.',
+      '2. Escribe mi respuesta en pinyin con las marcas de tono y revisa si los tonos son los correctos.',
+      '3. ¿Respeté el molde y las estructuras pedidas? ¿La tarea quedó cumplida?',
+      '4. Una versión mejorada, lo más parecida posible a mi frase, en hanzi, con pinyin y traducción al español.'
+    ].join('\n');
+  }
+
+  function copiar(texto, alTerminar) {
+    const listo = (ok, manual) => alTerminar(ok, manual);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => listo(true), () => respaldo(texto, listo));
+    } else {
+      respaldo(texto, listo);
+    }
+  }
+
+  function respaldo(texto, listo) {
+    const aux = document.createElement('textarea');
+    aux.value = texto;
+    aux.setAttribute('readonly', '');
+    aux.style.position = 'fixed';
+    aux.style.top = '-1000px';
+    document.body.appendChild(aux);
+    aux.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(aux);
+    listo(ok, texto);
+  }
+
+  /* ---------- vocabulario ---------- */
+
+  function vocabFiltrado() {
+    const q = normalizar(estado.consulta);
+    return VOCAB.filter(v => {
+      if (estado.tipo !== 'todos' && v.tipo !== estado.tipo) return false;
+      if (estado.nivel !== 'todos' && v.nivel !== estado.nivel) return false;
+      if (!q) return true;
+      return normalizar([v.hanzi, v.pinyin, v.es, v.nota].join(' ')).indexOf(q) !== -1;
+    });
+  }
+
+  function tarjetaVocab(v) {
+    const palabras = (v.palabras || []).map(p =>
+      `<li><b lang="zh">${esc(p.zh)}</b><span>${esc(p.py)}</span><em>${esc(p.es)}</em></li>`).join('');
+    return `
+      <article class="zh-vcard" data-tipo="${esc(v.tipo)}" data-id="${esc(v.id)}">
+        <button class="zh-vcard-btn" type="button" aria-expanded="false">
+          <span class="zh-hanzi" lang="zh">${esc(v.hanzi)}</span>
+          <span class="zh-py">${esc(v.pinyin)}</span>
+          <span class="zh-es">${esc(v.es)}</span>
+          <span class="zh-tag">${v.tipo === 'caracter' ? 'carácter' : 'chunk'} · ${esc(v.nivel)}</span>
+        </button>
+        <div class="zh-vcard-detalle" hidden>
+          <p class="zh-nota">${esc(v.nota)}</p>
+          ${palabras ? `<ul class="zh-palabras">${palabras}</ul>` : ''}
+        </div>
+      </article>`;
+  }
+
+  function pintarVocab() {
+    const lista = vocabFiltrado();
+    const caracteres = lista.filter(v => v.tipo === 'caracter').length;
+    const chunks = lista.length - caracteres;
+    return `
+      <div class="zh-barra">
+        <label class="zh-buscador">
+          <span class="sr-only">Buscar carácter, pinyin o significado</span>
+          <input type="search" id="zh-buscar" placeholder="Buscar hanzi, pinyin o significado…" value="${esc(estado.consulta)}" autocomplete="off">
+        </label>
+        <div class="zh-grupo" role="group" aria-label="Tipo de entrada">
+          ${[['todos', 'Todo'], ['caracter', 'Caracteres'], ['chunk', 'Chunks']].map(([k, t]) =>
+            `<button type="button" class="zh-chip" data-tipo-filtro="${k}" aria-pressed="${estado.tipo === k}">${t}</button>`).join('')}
+        </div>
+        <div class="zh-grupo" role="group" aria-label="Nivel HSK">
+          ${[['todos', 'Todo nivel'], ['HSK1', 'HSK1'], ['HSK2', 'HSK2'], ['HSK3', 'HSK3']].map(([k, t]) =>
+            `<button type="button" class="zh-chip" data-nivel-filtro="${k}" aria-pressed="${estado.nivel === k}">${t}</button>`).join('')}
+        </div>
+      </div>
+      <p class="zh-cuenta">${lista.length} entradas · ${caracteres} caracteres · ${chunks} chunks</p>
+      <div class="zh-grid">
+        ${lista.length ? lista.map(tarjetaVocab).join('') : '<p class="zh-vacio">Nada con ese filtro. Prueba con otro nivel o borra la búsqueda.</p>'}
+      </div>`;
+  }
+
+  /* ---------- gramática ---------- */
+
+  function temaActual() {
+    return GRAM.find(t => t.tema === estado.tema) || GRAM[0];
+  }
+
+  function itemsDelTema(tema) {
+    return (tema.items || []).map(it => Object.assign({}, it, { tema }));
+  }
+
+  function tablaVocab(item) {
+    return `<table class="zh-vocab">
+      <caption>Vocabulario útil para esta tarea</caption>
+      <thead><tr><th>Hanzi</th><th>Pinyin</th><th>Español</th></tr></thead>
+      <tbody>${item.vocabulario.map(v =>
+        `<tr><td lang="zh">${esc(v.zh)}</td><td>${esc(v.py)}</td><td>${esc(v.es)}</td></tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  function modelosHTML(item) {
+    return item.modelos.map((m, i) => `
+      <figure class="zh-modelo">
+        <p class="zh-modelo-zh" lang="zh">${esc(m.zh)}</p>
+        <p class="zh-modelo-py">${esc(m.py)}</p>
+        <p class="zh-modelo-es">${esc(m.es)}</p>
+        <figcaption>Modelo ${i + 1}</figcaption>
+      </figure>`).join('');
+  }
+
+  function tarjetaTarea(item) {
+    const guardado = practicas[item.id] || '';
+    return `
+      <article class="zh-tarea" data-id="${esc(item.id)}">
+        <header class="zh-tarea-cab">
+          <p class="zh-consigna">${esc(item.consigna)}</p>
+          <p class="zh-contexto">${esc(item.contexto)}</p>
+        </header>
+
+        <div class="zh-molde-caja">
+          <p class="zh-rotulo">Molde</p>
+          <p class="zh-molde" lang="zh">${esc(item.molde)}</p>
+        </div>
+
+        <div class="zh-objetivo">
+          <p class="zh-rotulo">Tiene que aparecer</p>
+          <ul>${item.objetivo.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
+        </div>
+
+        ${tablaVocab(item)}
+
+        <label class="zh-campo">
+          <span class="zh-rotulo">Tu respuesta</span>
+          <textarea rows="4" placeholder="Escribe tu frase en chino…" aria-label="Tu respuesta en chino">${esc(guardado)}</textarea>
+        </label>
+
+        <div class="zh-acciones">
+          <button class="zh-btn" type="button" data-accion="copiar">Copiar prompt para la IA</button>
+          <button class="zh-btn secundario" type="button" data-accion="modelos">Ver modelos</button>
+          <span class="zh-guardado" aria-live="polite"></span>
+          <span class="zh-contador">${contarPalabras(guardado)} caracteres</span>
+        </div>
+
+        <p class="zh-aviso" hidden></p>
+        <div class="zh-manual" hidden>
+          <p>El navegador no dejó copiar. Selecciona el texto y pulsa Ctrl + C:</p>
+          <textarea class="zh-manual-texto" rows="7" readonly aria-label="Prompt para copiar a mano"></textarea>
+        </div>
+
+        <div class="zh-modelos" hidden>${modelosHTML(item)}</div>
+        <p class="zh-explicacion"><span>Por qué funciona</span> ${esc(item.explicacion)}</p>
+      </article>`;
+  }
+
+  function pintarGramatica() {
+    const tema = temaActual();
+    if (!tema) return '<p class="zh-vacio">Todavía no hay temas de gramática cargados.</p>';
+    const items = itemsDelTema(tema);
+    return `
+      <div class="zh-temas" role="tablist" aria-label="Temas de gramática">
+        ${GRAM.map(t => `<button type="button" role="tab" class="zh-tema" data-tema="${esc(t.tema)}" aria-selected="${t.tema === tema.tema}">
+          <b>${esc(t.titulo)}</b><span>${esc(t.corto)} · ${esc(t.nivel)}</span>
+        </button>`).join('')}
+      </div>
+      <section class="zh-chuleta">
+        <p class="zh-rotulo">La regla</p>
+        <p>${esc(tema.chuleta)}</p>
+      </section>
+      <div class="zh-tareas">${items.map(tarjetaTarea).join('')}</div>`;
+  }
+
+  /* ---------- pintado general ---------- */
+
+  function pintar() {
+    const esGram = estado.seg === 'gramatica';
+    RAIZ.innerHTML = `
+      <div class="zh-marco">
+        <header class="zh-cabecera">
+          <p class="zh-marca">中文 · hsk2+</p>
+          <h1>中文, por <em>bloques</em></h1>
+          <p class="zh-sub">Vocabulario de alta frecuencia y gramática desde HSK2. Todo ejercicio es de creación libre: tienes el molde, el vocabulario con pinyin y dos modelos cuando ya has escrito.</p>
+        </header>
+
+        <div class="zh-segmentos" role="tablist" aria-label="Sección de chino">
+          <button type="button" role="tab" data-seg="gramatica" aria-selected="${esGram}">Gramática</button>
+          <button type="button" role="tab" data-seg="vocabulario" aria-selected="${!esGram}">Vocabulario</button>
+        </div>
+
+        <div class="zh-cuerpo">${esGram ? pintarGramatica() : pintarVocab()}</div>
+      </div>`;
+    enlazar();
+  }
+
+  /* ---------- eventos ---------- */
+
+  function enlazar() {
+    RAIZ.querySelectorAll('[data-seg]').forEach(b => {
+      b.addEventListener('click', () => {
+        estado.seg = b.dataset.seg;
+        try { localStorage.setItem(CLAVE_SEG, estado.seg); } catch (e) { /* opcional */ }
+        pintar();
+      });
+    });
+
+    RAIZ.querySelectorAll('[data-tema]').forEach(b => {
+      b.addEventListener('click', () => {
+        estado.tema = b.dataset.tema;
+        pintar();
+        const activo = RAIZ.querySelector('[data-tema][aria-selected="true"]');
+        if (activo && activo.scrollIntoView) activo.scrollIntoView({ block: 'nearest', inline: 'center' });
+      });
+    });
+
+    const buscador = RAIZ.querySelector('#zh-buscar');
+    if (buscador) {
+      buscador.addEventListener('input', () => {
+        estado.consulta = buscador.value;
+        const caja = RAIZ.querySelector('.zh-cuerpo');
+        const foco = document.activeElement === buscador;
+        caja.innerHTML = pintarVocab();
+        enlazar();
+        if (foco) {
+          const nuevo = RAIZ.querySelector('#zh-buscar');
+          nuevo.focus();
+          nuevo.setSelectionRange(nuevo.value.length, nuevo.value.length);
+        }
+      });
+    }
+
+    RAIZ.querySelectorAll('[data-tipo-filtro]').forEach(b => {
+      b.addEventListener('click', () => { estado.tipo = b.dataset.tipoFiltro; pintar(); });
+    });
+    RAIZ.querySelectorAll('[data-nivel-filtro]').forEach(b => {
+      b.addEventListener('click', () => { estado.nivel = b.dataset.nivelFiltro; pintar(); });
+    });
+
+    RAIZ.querySelectorAll('.zh-vcard-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const card = b.closest('.zh-vcard');
+        const detalle = card.querySelector('.zh-vcard-detalle');
+        const abierto = b.getAttribute('aria-expanded') === 'true';
+        b.setAttribute('aria-expanded', String(!abierto));
+        detalle.hidden = abierto;
+        card.classList.toggle('abierta', !abierto);
+      });
+    });
+
+    RAIZ.querySelectorAll('.zh-tarea').forEach(tarjeta => {
+      const id = tarjeta.dataset.id;
+      const area = tarjeta.querySelector('textarea');
+      const aviso = tarjeta.querySelector('.zh-aviso');
+      const manual = tarjeta.querySelector('.zh-manual');
+      const manualTexto = tarjeta.querySelector('.zh-manual-texto');
+      const guardado = tarjeta.querySelector('.zh-guardado');
+      const contador = tarjeta.querySelector('.zh-contador');
+      const modelos = tarjeta.querySelector('.zh-modelos');
+      const item = Object.assign({}, buscarItem(id), { tema: temaActual() });
+      let temporizador = null;
+
+      area.addEventListener('input', () => {
+        contador.textContent = `${contarPalabras(area.value)} caracteres`;
+        guardado.textContent = 'guardando…';
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => {
+          practicas[id] = area.value;
+          guardar(practicas);
+          guardado.textContent = area.value.trim() ? 'guardado' : '';
+        }, 400);
+      });
+
+      tarjeta.querySelector('[data-accion="modelos"]').addEventListener('click', (e) => {
+        modelos.hidden = !modelos.hidden;
+        e.currentTarget.textContent = modelos.hidden ? 'Ver modelos' : 'Ocultar modelos';
+      });
+
+      tarjeta.querySelector('[data-accion="copiar"]').addEventListener('click', () => {
+        if (!area.value.trim()) {
+          aviso.hidden = false;
+          aviso.textContent = 'Escribe primero tu respuesta: el prompt se la pasa a la IA para que la corrija.';
+          area.focus();
+          return;
+        }
+        aviso.hidden = true;
+        copiar(promptIA(item, item.tema, area.value.trim()), (ok, texto) => {
+          if (ok) {
+            guardado.textContent = 'prompt copiado';
+            setTimeout(() => { guardado.textContent = 'guardado'; }, 2200);
+          } else {
+            manual.hidden = false;
+            manualTexto.value = texto;
+            manualTexto.focus();
+            manualTexto.select();
+          }
+        });
+      });
+    });
+  }
+
+  function buscarItem(id) {
+    for (const tema of GRAM) {
+      const it = (tema.items || []).find(x => x.id === id);
+      if (it) return it;
+    }
+    return null;
+  }
+
+  /* ---------- arranque ---------- */
+
+  try {
+    const previo = localStorage.getItem(CLAVE_SEG);
+    if (previo === 'vocabulario' || previo === 'gramatica') estado.seg = previo;
+  } catch (e) { /* opcional */ }
+
+  pintar();
+
+  /* La app muestra este módulo en una pestaña: el cromo avisa cuando se abre,
+     por si en el futuro hay que recalcular algo con el ancho ya resuelto. */
+  window.CHINO = { pintar: pintar, total: VOCAB.length, temas: GRAM.length };
+})();
+
+</script>
+<script>
 /* Cromo de navegación. Va al final a propósito: la nube necesita que su motor
    ya exista para poder pedirle un reajuste al mostrarse. */
 (function () {
@@ -9509,7 +10987,13 @@ window.BANCO_PRODUCCION.push({
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".app-tab"));
   var vistas = {
     ejercicios: document.getElementById("vista-ejercicios"),
-    nube: document.getElementById("vista-nube")
+    nube: document.getElementById("vista-nube"),
+    chino: document.getElementById("vista-chino")
+  };
+  var titulos = {
+    ejercicios: "Inglés y chino — práctica",
+    nube: "Chunks — la nube",
+    chino: "中文 — práctica de chino"
   };
 
   tabs.forEach(function (tab) {
@@ -9517,6 +11001,7 @@ window.BANCO_PRODUCCION.push({
       var destino = tab.dataset.vista;
       tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
       Object.keys(vistas).forEach(function (k) { vistas[k].hidden = (k !== destino); });
+      document.title = titulos[destino] || document.title;
 
       // Al mostrarse, el escenario pasa de 0×0 a su tamaño real. El motor ya
       // escucha ese cambio, pero forzamos un resize por si el observer llega tarde.

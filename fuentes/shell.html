@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Inglés — práctica</title>
+<title>Inglés y chino — práctica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
      Cromo de la app (barra superior y pestañas). Prefijo app-.
@@ -223,6 +226,9 @@
      ============================================================ */
 /*__CSS_NUBE__*/
 
+  /* Módulo de chino: vocabulario HSK y gramática de creación libre. */
+/*__CSS_CHINO__*/
+
   /* La nube llegó con su propia cabecera; aquí la sustituye la barra de la app,
      así que ese alto se lo damos al escenario para que respire. */
   #mod-nube .marco { min-height: calc(100dvh - var(--app-barra)); padding-top: 14px; }
@@ -240,10 +246,11 @@
 <body>
 
 <header class="app-barra">
-  <div class="app-marca"><i></i> english practice</div>
+  <div class="app-marca"><i></i> practice · en / 中文</div>
   <nav class="app-tabs" role="tablist" aria-label="Secciones">
     <button class="app-tab" role="tab" data-vista="ejercicios" aria-selected="true">Ejercicios</button>
     <button class="app-tab" role="tab" data-vista="nube" aria-selected="false">Nube de chunks</button>
+    <button class="app-tab" role="tab" data-vista="chino" aria-selected="false" lang="zh">中文 · Chino</button>
   </nav>
 </header>
 
@@ -258,6 +265,10 @@
     <div id="mod-nube">
 <!--__HTML_NUBE__-->
     </div>
+  </section>
+
+  <section class="app-vista" id="vista-chino" role="tabpanel" hidden>
+    <div id="mod-chino"></div>
   </section>
 </div>
 
@@ -282,6 +293,12 @@
 /*__NUBE__*/
 </script>
 <script>
+/*__CHINO_DATOS__*/
+</script>
+<script>
+/*__CHINO__*/
+</script>
+<script>
 /* Cromo de navegación. Va al final a propósito: la nube necesita que su motor
    ya exista para poder pedirle un reajuste al mostrarse. */
 (function () {
@@ -289,7 +306,13 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".app-tab"));
   var vistas = {
     ejercicios: document.getElementById("vista-ejercicios"),
-    nube: document.getElementById("vista-nube")
+    nube: document.getElementById("vista-nube"),
+    chino: document.getElementById("vista-chino")
+  };
+  var titulos = {
+    ejercicios: "Inglés y chino — práctica",
+    nube: "Chunks — la nube",
+    chino: "中文 — práctica de chino"
   };
 
   tabs.forEach(function (tab) {
@@ -297,6 +320,7 @@
       var destino = tab.dataset.vista;
       tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
       Object.keys(vistas).forEach(function (k) { vistas[k].hidden = (k !== destino); });
+      document.title = titulos[destino] || document.title;
 
       // Al mostrarse, el escenario pasa de 0×0 a su tamaño real. El motor ya
       // escucha ese cambio, pero forzamos un resize por si el observer llega tarde.

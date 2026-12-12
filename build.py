@@ -3,6 +3,9 @@
 #   fuentes/shell.html      estructura y CSS del cromo + ejercicios
 #   fuentes/ejercicios.js   motor del módulo de escritura
 #   fuentes/nube.js         motor de la nube (adaptado de phrasal/app.js)
+#   fuentes/chino.css       CSS del módulo de chino
+#   fuentes/chino.js        motor de chino (vocabulario + gramática)
+#   fuentes/chino-*.js      datos de chino (caracteres, chunks, temas HSK2)
 #   fuentes/chunks-datos.js dataset de chunks
 #   fuentes/banco-*.js      mazos de creación libre (uno por tema)
 #   fuentes/nube-shell.html CSS y HTML de la nube (copiado del módulo antiguo)
@@ -61,6 +64,9 @@ for viejo, nuevo in cambios_html:
         sys.exit(f"build: no encontré en el HTML de la nube: {viejo!r}")
     cuerpo = cuerpo.replace(viejo, nuevo)
 
+# ---------------------------------------------------------------- chino: CSS
+css_chino = (fuentes / "chino.css").read_text(encoding="utf-8")
+
 # ---------------------------------------------------------------- datos + motores
 partes_datos = []
 archivos_chunks = sorted(fuentes.glob("chunks-*.js"))
@@ -72,15 +78,29 @@ for f in sorted(fuentes.glob("banco-*.js")):
 if not partes_datos:
     sys.exit("build: no hay datos (falta chunks-datos.js o banco-*.js)")
 
+partes_chino = [f.read_text(encoding="utf-8") for f in sorted(fuentes.glob("chino-*.js"))]
+if not partes_chino:
+    sys.exit("build: no hay datos de chino (falta chino-vocab.js o chino-gramatica.js)")
+datos_chino = "\n".join(partes_chino)
+
 datos = "\n".join(partes_datos)
 motor_ejercicios = (fuentes / "ejercicios.js").read_text(encoding="utf-8")
 motor_nube = (fuentes / "nube.js").read_text(encoding="utf-8")
+motor_chino = (fuentes / "chino.js").read_text(encoding="utf-8")
 shell = (fuentes / "shell.html").read_text(encoding="utf-8")
+
+# Los marcadores son el contrato con el shell: si falta uno, el motor o los datos
+# no llegan al artefacto y la app se queda en blanco sin error visible.
+for marcador in ["/*__CSS_NUBE__*/", "<!--__HTML_NUBE__-->", "/*__DATOS__*/", "/*__EJERCICIOS__*/",
+                 "/*__NUBE__*/", "/*__CSS_CHINO__*/", "/*__CHINO_DATOS__*/", "/*__CHINO__*/"]:
+    if marcador not in shell:
+        sys.exit(f"build: falta el marcador {marcador} en fuentes/shell.html")
 
 # ---------------------------------------------------------------- comprobación de sintaxis
 temporal = raiz / ".agy" / "_check.js"
 temporal.parent.mkdir(exist_ok=True)
-for nombre, texto in [("datos", datos), ("ejercicios", motor_ejercicios), ("nube", motor_nube)]:
+for nombre, texto in [("datos", datos), ("ejercicios", motor_ejercicios), ("nube", motor_nube),
+                      ("chino-datos", datos_chino), ("chino", motor_chino)]:
     temporal.write_text(texto, encoding="utf-8")
     r = subprocess.run(["node", "--check", str(temporal)], capture_output=True, text=True)
     if r.returncode != 0:
@@ -92,10 +112,14 @@ salida = (shell
           .replace("<!--__HTML_NUBE__-->", cuerpo.strip())
           .replace("/*__DATOS__*/", datos)
           .replace("/*__EJERCICIOS__*/", motor_ejercicios)
-          .replace("/*__NUBE__*/", motor_nube))
+          .replace("/*__NUBE__*/", motor_nube)
+          .replace("/*__CSS_CHINO__*/", css_chino)
+          .replace("/*__CHINO_DATOS__*/", datos_chino)
+          .replace("/*__CHINO__*/", motor_chino))
 
 destino = raiz / "index.html"
 destino.write_text(salida, encoding="utf-8", newline="\n")
 
 print(f"ok: {destino} ({destino.stat().st_size / 1024:.0f} KB)")
 print(f"mazos: {len(list(fuentes.glob('banco-*.js')))} · archivos de chunks: {len(archivos_chunks)}")
+print(f"chino: {datos_chino.count('id: \'')} entradas de vocabulario y tareas embebidas")
