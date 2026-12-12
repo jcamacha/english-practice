@@ -10819,7 +10819,19 @@ window.PVERBS = [
     return Math.round(base + span * z);
   }
 
+  /* Medir el texto con canvas no es gratis y se repetía por cada nodo en cada
+     repintado (dos veces por nodo al estimar el área). El tamaño solo depende de
+     la etiqueta y del cuerpo de letra, así que se cachea. */
+  const memoMedidas = new Map();
   function tamanoMaximoNodo(v, fs) {
+    const clave = v.id + '|' + fs;
+    const guardado = memoMedidas.get(clave);
+    if (guardado) return guardado;
+    const dim = medirTamanoNodo(v, fs);
+    memoMedidas.set(clave, dim);
+    return dim;
+  }
+  function medirTamanoNodo(v, fs) {
     const peso = v.peso === 3 ? 700 : v.peso === 1 ? 500 : 600;
     const z = profundidadDe(v.id);
     const somaDia = diametroSoma(v.peso, z);
@@ -10835,6 +10847,46 @@ window.PVERBS = [
       z,
       w: Math.ceil(w0 * ESCALA_RESERVA),
       h: Math.ceil(h0 * ESCALA_RESERVA)
+    };
+  }
+
+  /* Índice espacial para el empaquetado. Antes cada candidato se comparaba con
+     todos los nodos ya colocados; con 120 etiquetas eso son cientos de miles de
+     comparaciones por repintado y el clic se iba a casi un segundo. La rejilla
+     deja la comprobación en O(1) sin cambiar el resultado del empaquetado. */
+  const CELDA = 96;
+  function crearRejilla() {
+    const celdas = new Map();
+    const clave = (cx, cy) => cx + ',' + cy;
+    const recorrer = (x, y, w, h, fn) => {
+      const cx1 = Math.floor((x - w / 2 - 8) / CELDA);
+      const cx2 = Math.floor((x + w / 2 + 8) / CELDA);
+      const cy1 = Math.floor((y - h / 2 - 8) / CELDA);
+      const cy2 = Math.floor((y + h / 2 + 8) / CELDA);
+      for (let cx = cx1; cx <= cx2; cx++) {
+        for (let cy = cy1; cy <= cy2; cy++) fn(clave(cx, cy));
+      }
+    };
+    return {
+      choca(x, y, w, h) {
+        let choca = false;
+        recorrer(x, y, w, h, k => {
+          if (choca) return;
+          const lista = celdas.get(k);
+          if (!lista) return;
+          for (const o of lista) {
+            if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; return; }
+          }
+        });
+        return choca;
+      },
+      insertar(c) {
+        recorrer(c.x, c.y, c.w, c.h, k => {
+          let lista = celdas.get(k);
+          if (!lista) { lista = []; celdas.set(k, lista); }
+          lista.push(c);
+        });
+      }
     };
   }
 
@@ -10874,7 +10926,7 @@ window.PVERBS = [
     return true;
   }
 
-  function intentarColocar(v, fs, gi, semilla, centros, ocupados, W, H, estricto, margen) {
+  function intentarColocar(v, fs, gi, semilla, centros, rejilla, W, H, estricto, margen) {
     const dim = tamanoMaximoNodo(v, fs);
     const { w, h } = dim;
     const [cx0, cy0] = centros[gi];
@@ -10885,11 +10937,7 @@ window.PVERBS = [
       const x = cx0 + Math.cos(ang) * rad * 1.35 + Math.sin(t * 12.9898) * 4;
       const y = cy0 + Math.sin(ang) * rad + Math.cos(t * 78.233) * 3;
       if (x - w / 2 < 14 || x + w / 2 > W - 14 || y - h / 2 < 44 || y + h / 2 > H - 14) continue;
-      let choca = false;
-      for (const o of ocupados) {
-        if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
-      }
-      if (choca) continue;
+      if (rejilla.choca(x, y, w, h)) continue;
       if (estricto && !esDelGrupo(x, y, gi, centros, margen)) continue;
       return { x, y, ...dim };
     }
@@ -10900,11 +10948,7 @@ window.PVERBS = [
         for (let x = Math.ceil(14 + w / 2); x <= W - 14 - w / 2; x += 14) {
           const d = (x - cx0) ** 2 + (y - cy0) ** 2;
           if (d >= mejorD) continue;
-          let choca = false;
-          for (const o of ocupados) {
-            if (Math.abs(o.x - x) < (o.w + w) / 2 + 8 && Math.abs(o.y - y) < (o.h + h) / 2 + 8) { choca = true; break; }
-          }
-          if (!choca) {
+          if (!rejilla.choca(x, y, w, h)) {
             mejor = { x, y, ...dim };
             mejorD = d;
           }
@@ -10917,6 +10961,7 @@ window.PVERBS = [
 
   function empaquetar(grupos, W, H, escalaFuente, margen) {
     const centros = centrosDe(grupos, W, H);
+    const rejilla = crearRejilla();
     const ocupados = [];
     const colocados = [];
     const cajas = grupos.map(() => ({ x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity }));
@@ -10926,12 +10971,12 @@ window.PVERBS = [
       const items = grupo.items.slice().sort((a, b) => (b.peso - a.peso) || (a.pv.length - b.pv.length) || a.id.localeCompare(b.id));
       items.forEach((v, vi) => {
         let fs = Math.max(11.5, Math.min(12.5, +(TAM[v.peso] * escalaFuente).toFixed(2)));
-        let caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
+        let caja = intentarColocar(v, fs, gi, vi, centros, rejilla, W, H, true, margen);
         if (!caja) {
           fs = Math.max(11.5, +(fs * 0.96).toFixed(2));
-          caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, true, margen);
+          caja = intentarColocar(v, fs, gi, vi, centros, rejilla, W, H, true, margen);
         }
-        if (!caja) caja = intentarColocar(v, fs, gi, vi, centros, ocupados, W, H, false, 0);
+        if (!caja) caja = intentarColocar(v, fs, gi, vi, centros, rejilla, W, H, false, 0);
         if (!caja) {
           const dim = tamanoMaximoNodo(v, fs);
           caja = { x: centros[gi][0], y: centros[gi][1], ...dim };
@@ -10943,6 +10988,7 @@ window.PVERBS = [
         caja.somaX = caja.x;
         caja.somaY = caja.y - (SOMA_GAP + caja.etiquetaH) / 2;
         ocupados.push(caja);
+        rejilla.insertar(caja);
         colocados.push(caja);
         const c = cajas[gi];
         c.x1 = Math.min(c.x1, caja.x - caja.w / 2); c.x2 = Math.max(c.x2, caja.x + caja.w / 2);
@@ -11633,8 +11679,19 @@ window.PVERBS = [
 
     // Si el área no da para todos los verbos sin encimarse, se empaqueta en un
     // lienzo virtual más grande y luego se encoge: nunca se superponen las píldoras.
+    // El área que piden las etiquetas se estima una vez y se empaqueta en un
+    // lienzo del tamaño justo. Antes se probaban seis factores completos y con
+    // 120 chunks el repintado pasaba de un segundo.
+    let areaEtiquetas = 0;
+    grupos.forEach(g => g.items.forEach(v => {
+      const d = tamanoMaximoNodo(v, 12);
+      areaEtiquetas += d.w * d.h;
+    }));
+    const ocupacionUtil = 0.52;
+    const factorBase = Math.min(3, Math.max(1, Math.sqrt(areaEtiquetas / (W * H * ocupacionUtil))));
+    const factores = factorBase > 1.02 ? [factorBase, factorBase * 1.12] : [1, 1.12];
     let pack = null;
-    for (const factor of [1, 1.25, 1.55, 1.9, 2.35, 3.0]) {
+    for (const factor of factores) {
       const intento = empaquetar(grupos, Math.round(W * factor), Math.round(H * factor), escalaFuente, margen);
       if (!pack || intento.fallos < pack.fallos) pack = intento;
       if (intento.fallos === 0) break;
@@ -11780,7 +11837,7 @@ window.PVERBS = [
       el.classList.toggle('activo', estado.abierto === v.id);
 
       if (nuevo) {
-        setTimeout(() => { el.style.opacity = ''; el.classList.add('dentro'); }, 30 + i * 8);
+        setTimeout(() => { el.style.opacity = ''; el.classList.add('dentro'); }, 24 + Math.min(i * 3, 240));
       } else {
         el.style.opacity = '';
       }
@@ -11822,12 +11879,15 @@ window.PVERBS = [
 
   /* ---------- filtro de búsqueda ---------- */
 
+  const indicePorId = new Map(V.map(v => [v.id, v]));
+
   function aplicarFiltro() {
     const q = estado.consulta.trim().toLowerCase();
     let visibles = 0;
     const visiblesSet = new Set();
     nube.querySelectorAll('.nodo').forEach(el => {
-      const v = V.find(x => x.id === el.dataset.id);
+      const v = indicePorId.get(el.dataset.id);
+      if (!v) return;
       const coincide = !q || v.pv.includes(q) || v.es.toLowerCase().includes(q) || v.parte.includes(q);
       el.classList.toggle('apagado', !coincide);
       if (coincide) {

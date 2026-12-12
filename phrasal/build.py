@@ -17,7 +17,7 @@ raiz = Path(__file__).resolve().parent
 hermanas = raiz.parent / "fuentes"
 
 shell = (raiz / "shell.html").read_text(encoding="utf-8")
-datos = (raiz / "datos.js").read_text(encoding="utf-8")
+datos = "\n".join(f.read_text(encoding="utf-8") for f in sorted(raiz.glob("datos*.js")))
 app = (raiz / "app.js").read_text(encoding="utf-8")
 chunks = "\n".join(f.read_text(encoding="utf-8") for f in sorted(hermanas.glob("chunks-*.js")))
 nube = (hermanas / "nube.js").read_text(encoding="utf-8")
