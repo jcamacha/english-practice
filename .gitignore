@@ -1,0 +1,3 @@
+# Artefactos de las generaciones con AGY: briefs, salidas parciales y el
+# archivo temporal que usa build.py para validar sintaxis.
+.agy/
