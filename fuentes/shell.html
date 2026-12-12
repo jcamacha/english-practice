@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Inglés — práctica</title>
+<style>
+  /* ============================================================
+     Cromo de la app (barra superior y pestañas). Prefijo app-.
+     ============================================================ */
+  :root {
+    --app-fondo: #0d0f12;
+    --app-panel: #14181d;
+    --app-linea: #262c34;
+    --app-texto: #e6e8eb;
+    --app-tenue: #8d97a3;
+    --app-acento: #3b6ea5;
+    --app-ok: #3ecf8e;
+    --app-mal: #ff7b72;
+    --app-aviso: #ffd479;
+    --app-barra: 56px;
+    --app-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--app-fondo);
+    color: var(--app-texto);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-barra {
+    height: var(--app-barra);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--app-linea);
+    background: #101317;
+    position: relative;
+    z-index: 40;
+  }
+
+  .app-marca {
+    display: flex; align-items: center; gap: 9px;
+    font-family: var(--app-mono); font-size: .82rem; letter-spacing: .08em;
+    text-transform: uppercase; color: #b9c4d0;
+  }
+  .app-marca i {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--app-acento); display: inline-block;
+  }
+
+  .app-tabs { display: flex; gap: 4px; margin-left: auto; }
+
+  .app-tab {
+    font: inherit; font-size: .84rem; padding: 7px 15px; cursor: pointer;
+    background: transparent; color: #98a3af; border: 1px solid transparent;
+    border-radius: 999px; transition: color .12s, background .12s, border-color .12s;
+  }
+  .app-tab:hover { color: #dbe3eb; }
+  .app-tab[aria-selected="true"] {
+    color: #e8eef6; background: #1b2430; border-color: #2f4459;
+  }
+
+  .app-vistas { height: calc(100dvh - var(--app-barra)); overflow: hidden; }
+  .app-vista { height: 100%; overflow-y: auto; }
+  .app-vista[hidden] { display: none; }
+
+  /* ============================================================
+     Módulo de ejercicios. Prefijo ej- (para no chocar con la nube).
+     ============================================================ */
+  .ej-marco { max-width: 760px; margin: 0 auto; padding: 30px 20px 90px; }
+
+  .ej-cab h1 { font-size: 1.15rem; font-weight: 600; margin: 0 0 5px; }
+  .ej-sub { color: var(--app-tenue); font-size: .85rem; margin: 0 0 24px; }
+
+  .ej-rotulo {
+    color: var(--app-tenue); font-size: .74rem; text-transform: uppercase;
+    letter-spacing: .09em; margin: 0 0 9px;
+  }
+
+  .ej-bloque { margin: 0 0 20px; }
+  .ej-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .ej-chip {
+    background: var(--app-panel); border: 1px solid var(--app-linea); color: #a9b3bf;
+    border-radius: 999px; padding: 5px 12px; font-size: .79rem; cursor: pointer;
+    font-family: inherit; transition: border-color .12s, color .12s, background .12s;
+  }
+  .ej-chip:hover { border-color: #3a4350; color: #cfd8e3; }
+  .ej-chip[aria-pressed="true"] { background: #1d2836; border-color: #3d5a80; color: #dbe6f5; }
+
+  .ej-interruptor { display: flex; align-items: center; gap: 9px; font-size: .88rem; color: #b6c0cb; cursor: pointer; }
+  .ej-interruptor input { accent-color: var(--app-acento); width: 15px; height: 15px; }
+
+  .ej-barra { height: 3px; background: #1b2026; border-radius: 2px; overflow: hidden; margin: 0 0 16px; }
+  .ej-barra span { display: block; height: 100%; background: var(--app-acento); transition: width .25s ease; }
+
+  .ej-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: .74rem; }
+  .ej-et {
+    border: 1px solid var(--app-linea); color: #9aa5b1; border-radius: 4px;
+    padding: 2px 8px; text-transform: uppercase; letter-spacing: .07em;
+  }
+  .ej-meta .der { margin-left: auto; color: var(--app-tenue); font-variant-numeric: tabular-nums; }
+  .ej-meta .der b { color: var(--app-ok); font-weight: 600; }
+  .ej-meta .der i { color: var(--app-mal); font-style: normal; font-weight: 600; }
+
+  .ej-consigna {
+    color: var(--app-tenue); font-size: .79rem; text-transform: uppercase;
+    letter-spacing: .08em; margin: 0 0 12px;
+  }
+
+  .ej-contexto {
+    color: #7f8b98; font-style: italic; font-size: .93rem; margin: 0 0 12px;
+    border-left: 2px solid #2b333d; padding-left: 12px;
+  }
+
+  .ej-enunciado { font-size: 1.12rem; line-height: 1.75; margin: 0 0 18px; }
+
+  .ej-objetivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .ej-obj {
+    font-family: var(--app-mono); font-size: .74rem; color: #9fb4c9;
+    background: #131a22; border: 1px solid #26313d; border-radius: 5px; padding: 3px 8px;
+  }
+
+  .ej-libre {
+    width: 100%; min-height: 105px; background: #0a0c0f; border: 1px solid var(--app-linea);
+    border-radius: 9px; color: var(--app-texto); font: inherit; font-size: 1rem;
+    padding: 12px 14px; resize: vertical; line-height: 1.6;
+  }
+  .ej-libre:focus { outline: none; border-color: var(--app-acento); }
+  .ej-contador { font-size: .74rem; color: #5f6b77; margin: 6px 0 0; text-align: right; }
+
+  .ej-acciones { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 18px; }
+
+  .ej-btn {
+    font: inherit; font-size: .9rem; border-radius: 7px; padding: 9px 16px;
+    cursor: pointer; border: 1px solid transparent; transition: background .12s, border-color .12s, opacity .12s;
+  }
+  .ej-btn.primario { background: var(--app-acento); color: #fff; border-color: var(--app-acento); }
+  .ej-btn.primario:hover { background: #477fb8; }
+  .ej-btn.secundario { background: transparent; color: #b6c0cb; border-color: var(--app-linea); }
+  .ej-btn.secundario:hover { border-color: #3a4350; color: var(--app-texto); }
+  .ej-btn.copiar { background: #16324a; border-color: #27506f; color: #cfe4f6; }
+  .ej-btn.copiar:hover { background: #1c405e; }
+  .ej-btn.copiado { background: #16392c; border-color: #2a6b4f; color: #9fe9c4; }
+  .ej-btn:disabled { opacity: .38; cursor: not-allowed; }
+  .ej-btn:disabled:hover { background: var(--app-acento); }
+
+  .ej-empuja { margin-left: auto; }
+
+  .ej-modelos { margin-top: 20px; border-top: 1px solid var(--app-linea); padding-top: 15px; }
+  .ej-modelos ul { margin: 6px 0 12px; padding-left: 18px; }
+  .ej-modelos li { margin: 0 0 9px; color: #cfd8e3; font-size: .97rem; line-height: 1.55; }
+  .ej-modelos li::marker { color: #7fb0e8; }
+  .ej-explica { color: #b9c2cc; font-size: .92rem; line-height: 1.65; margin: 0; }
+  .ej-pista { color: var(--app-aviso); font-family: var(--app-mono); font-size: .86rem; margin: 0 0 10px; }
+
+  .ej-chuleta { border: 1px solid var(--app-linea); border-radius: 9px; background: #101317; margin: 0 0 20px; }
+  .ej-chuleta summary { cursor: pointer; padding: 11px 14px; font-size: .86rem; color: #b6c0cb; list-style: none; }
+  .ej-chuleta summary::-webkit-details-marker { display: none; }
+  .ej-chuleta summary::before { content: "▸ "; color: #7fb0e8; font-family: var(--app-mono); font-size: .8em; }
+  .ej-chuleta[open] summary::before { content: "▾ "; }
+  .ej-reglas { padding: 2px 14px 14px; }
+  .ej-regla { border-top: 1px solid #1c2229; padding: 12px 0 4px; }
+  .ej-regla:first-child { border-top: none; }
+  .ej-regla h3 { font-size: .82rem; margin: 0 0 5px; color: #dfe6ee; font-weight: 600; }
+  .ej-regla .formula { font-family: var(--app-mono); font-size: .79rem; color: var(--app-aviso); margin: 0 0 6px; line-height: 1.5; }
+  .ej-regla .nota { font-size: .88rem; color: #aab4bf; margin: 0; line-height: 1.6; }
+
+  .ej-tanteo { display: flex; gap: 26px; margin: 0 0 24px; }
+  .ej-tanteo div { font-size: .76rem; color: var(--app-tenue); text-transform: uppercase; letter-spacing: .08em; }
+  .ej-tanteo strong { display: block; font-size: 1.55rem; color: var(--app-texto); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .ej-tabla { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  .ej-tabla th, .ej-tabla td { text-align: left; padding: 6px 0; border-bottom: 1px solid #1e242b; font-weight: 400; }
+  .ej-tabla th { color: var(--app-tenue); font-size: .73rem; text-transform: uppercase; letter-spacing: .08em; }
+  .ej-tabla td.num { text-align: right; font-family: var(--app-mono); font-size: .8rem; }
+
+  .ej-revision { border-top: 1px solid var(--app-linea); padding: 14px 0; }
+  .ej-revision .ref { font-family: var(--app-mono); font-size: .73rem; color: var(--app-tenue); margin: 0 0 5px; }
+  .ej-revision .fr { font-size: .95rem; margin: 0 0 7px; line-height: 1.5; }
+  .ej-revision .exp { color: #aab4bf; font-size: .89rem; margin: 0; line-height: 1.6; }
+
+  .ej-oculto { display: none !important; }
+
+  /* Modal de copiado manual (respaldo cuando el navegador bloquea el portapapeles) */
+  .ej-modal {
+    position: fixed; inset: 0; background: rgba(5,7,10,.78); z-index: 90;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .ej-modal-caja {
+    background: #14181d; border: 1px solid var(--app-linea); border-radius: 12px;
+    padding: 20px; width: min(700px, 100%); max-height: 86dvh; display: flex; flex-direction: column; gap: 12px;
+  }
+  .ej-modal-caja h2 { font-size: .95rem; margin: 0; font-weight: 600; }
+  .ej-modal-caja p { margin: 0; font-size: .86rem; color: #aab4bf; }
+  .ej-modal-caja textarea {
+    width: 100%; flex: 1 1 auto; min-height: 240px; background: #0a0c0f;
+    border: 1px solid var(--app-linea); border-radius: 8px; color: #cfd8e3;
+    font-family: var(--app-mono); font-size: .8rem; line-height: 1.5; padding: 11px; resize: vertical;
+  }
+
+  @media (max-width: 620px) {
+    .app-barra { padding: 0 12px; gap: 10px; }
+    .app-marca { font-size: .72rem; }
+    .app-tab { padding: 6px 11px; font-size: .78rem; }
+    .ej-marco { padding: 20px 15px 70px; }
+    .ej-enunciado { font-size: 1.04rem; }
+    .ej-tanteo { gap: 16px; }
+  }
+
+  /* ============================================================
+     CSS del módulo de la nube (se inyecta tal cual desde
+     phrasal/shell.html, con los selectores globales acotados).
+     ============================================================ */
+/*__CSS_NUBE__*/
+
+  /* La nube llegó con su propia cabecera; aquí la sustituye la barra de la app,
+     así que ese alto se lo damos al escenario para que respire. */
+  #mod-nube .marco { min-height: calc(100dvh - var(--app-barra)); padding-top: 14px; }
+  #mod-nube .escenario { height: clamp(420px, calc(100dvh - 252px), 900px); }
+  /* En modo lista la nube se sale de su caja (pinta por encima del pie de
+     página), así que la caja se queda con el scroll: el contenido sigue
+     siendo alcanzable y no invade el resto de la app. */
+  #mod-nube .escenario.modo-lista { overflow-y: auto; overscroll-behavior: contain; }
+  #mod-nube .escenario.modo-lista #nube.lista { height: auto; }
+  @media (max-width: 620px) {
+    #mod-nube .escenario { height: clamp(400px, calc(100dvh - 300px), 760px); }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-barra">
+  <div class="app-marca"><i></i> english practice</div>
+  <nav class="app-tabs" role="tablist" aria-label="Secciones">
+    <button class="app-tab" role="tab" data-vista="ejercicios" aria-selected="true">Ejercicios</button>
+    <button class="app-tab" role="tab" data-vista="nube" aria-selected="false">Nube de chunks</button>
+  </nav>
+</header>
+
+<div class="app-vistas">
+  <section class="app-vista" id="vista-ejercicios" role="tabpanel">
+    <div class="ej-marco">
+      <div id="ej-cuerpo"></div>
+    </div>
+  </section>
+
+  <section class="app-vista" id="vista-nube" role="tabpanel" hidden>
+    <div id="mod-nube">
+<!--__HTML_NUBE__-->
+    </div>
+  </section>
+</div>
+
+<div id="ej-modal-copia" class="ej-modal ej-oculto" role="dialog" aria-modal="true" aria-labelledby="ej-modal-titulo">
+  <div class="ej-modal-caja">
+    <h2 id="ej-modal-titulo">Copia el prompt a mano</h2>
+    <p>El navegador no dejó escribir en el portapapeles. El texto ya está seleccionado: pulsa <b>Ctrl + C</b>.</p>
+    <textarea id="ej-copia-texto" readonly></textarea>
+    <div class="ej-acciones">
+      <button class="ej-btn secundario" id="ej-copia-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*__DATOS__*/
+</script>
+<script>
+/*__EJERCICIOS__*/
+</script>
+<script>
+/*__NUBE__*/
+</script>
+<script>
+/* Cromo de navegación. Va al final a propósito: la nube necesita que su motor
+   ya exista para poder pedirle un reajuste al mostrarse. */
+(function () {
+  "use strict";
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".app-tab"));
+  var vistas = {
+    ejercicios: document.getElementById("vista-ejercicios"),
+    nube: document.getElementById("vista-nube")
+  };
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var destino = tab.dataset.vista;
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+      Object.keys(vistas).forEach(function (k) { vistas[k].hidden = (k !== destino); });
+
+      // Al mostrarse, el escenario pasa de 0×0 a su tamaño real. El motor ya
+      // escucha ese cambio, pero forzamos un resize por si el observer llega tarde.
+      if (destino === "nube") {
+        // Al desocultar la sección la caja ya tiene medidas: se pide el
+        // empaquetado de inmediato y otra vez por si la fuente aún no cargó.
+        // Nada de requestAnimationFrame: si la pestaña del navegador no está
+        // visible, el repintado no llega y la nube se queda vacía.
+        if (window.NUBE && typeof window.NUBE.disponer === "function") window.NUBE.disponer();
+        setTimeout(function () {
+          if (window.NUBE && typeof window.NUBE.disponer === "function") window.NUBE.disponer();
+        }, 90);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
