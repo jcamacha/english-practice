@@ -2015,4 +2015,8 @@
     document.fonts.ready.then(() => disponer());
   }
   disponer();
+
+  /* El cromo de pestanas cierra la ficha al cambiar de modulo: si no, el body
+     se queda con overflow:hidden y el otro modulo no puede desplazarse. */
+  window.NUBE_VERBOS = { cerrar: cerrar };
 })();

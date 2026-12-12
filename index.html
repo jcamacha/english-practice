@@ -7472,22 +7472,31 @@ window.BANCO_PRODUCCION.push({
       trampa: c.trampa, ejemplos: c.ejemplos, practica: c.practica
     };
   });
-  const escenario = document.getElementById('escenario');
-  const nube = document.getElementById('nube');
-  const panel = document.getElementById('panel');
-  const velo = document.getElementById('velo');
-  const resumen = document.getElementById('resumen');
-  const buscador = document.getElementById('buscar');
-  const botonAzar = document.getElementById('azar');
-  const anunciador = document.getElementById('anunciador');
-  const tooltipArista = document.getElementById('tooltip-arista');
-  const avisoArista = document.getElementById('aviso-arista');
-  const btnZoomIn = document.getElementById('zoom-in');
-  const btnZoomOut = document.getElementById('zoom-out');
-  const btnZoomReset = document.getElementById('zoom-reset');
-  const zoomLectura = document.getElementById('zoom-lectura');
-  const estadoZoom = document.getElementById('estado-zoom');
-  const tabs = Array.from(document.querySelectorAll('.criterio'));
+  /* El motor se monta en dos sitios: solo (index.html) y como pestaña dentro de
+     la app de phrasal verbs, donde convive con otra nube en el mismo documento.
+     Por eso todo se busca dentro de su raíz y la segunda copia lleva los ids
+     prefijados (ch-). Sin esto, dos nubes en una página se pisan los getElementById. */
+  const RAIZ = document.getElementById('mod-chunks') || document.getElementById('mod-nube') || document.body;
+  const PFX = RAIZ.dataset.prefijo || '';
+  const porId = (nombre) => document.getElementById(PFX + nombre);
+  const visible = () => RAIZ.getClientRects().length > 0;
+
+  const escenario = porId('escenario');
+  const nube = porId('nube');
+  const panel = porId('panel');
+  const velo = porId('velo');
+  const resumen = porId('resumen');
+  const buscador = porId('buscar');
+  const botonAzar = porId('azar');
+  const anunciador = porId('anunciador');
+  const tooltipArista = porId('tooltip-arista');
+  const avisoArista = porId('aviso-arista');
+  const btnZoomIn = porId('zoom-in');
+  const btnZoomOut = porId('zoom-out');
+  const btnZoomReset = porId('zoom-reset');
+  const zoomLectura = porId('zoom-lectura');
+  const estadoZoom = porId('estado-zoom');
+  const tabs = Array.from(RAIZ.querySelectorAll('.criterio'));
 
   const ESCALA_RESERVA = 1.08;
   const SOMA_GAP = 5;
@@ -7500,10 +7509,13 @@ window.BANCO_PRODUCCION.push({
   const MAX_ARISTAS_TOTAL = 140;
   const OPOSICIONES = [['on', 'off'], ['up', 'down'], ['in', 'out']];
   const reduceMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  const principal = document.querySelector('.principal');
+  const principal = RAIZ.querySelector('.principal') || document.querySelector('.principal');
 
-  const CLAVE_PRACTICA = 'pv-nube-practica-v1';
-  const CLAVE_SRS = 'pv-srs-v1';
+  /* Borradores y repaso se guardan por módulo: verbos y chunks comparten
+     documento pero no progreso. */
+  const ESPACIO = RAIZ.dataset.claves || 'pv';
+  const CLAVE_PRACTICA = ESPACIO + '-nube-practica-v1';
+  const CLAVE_SRS = ESPACIO + '-srs-v1';
   const practicas = cargarPracticas();
   const srs = cargarSrs();
 
@@ -8421,8 +8433,8 @@ window.BANCO_PRODUCCION.push({
     limpiarSeleccionArista();
     const nodosPrevios = Array.from(nube.querySelectorAll('.nodo'));
     nube.querySelectorAll('.escena-grafo, .nebula, .capa-aristas, .etiqueta-grupo, .grupo-fila').forEach(el => el.remove());
-    const porId = new Map(nodosPrevios.map(el => [el.dataset.id, el]));
-    const leyenda = document.getElementById('leyenda');
+    const nodosPorId = new Map(nodosPrevios.map(el => [el.dataset.id, el]));
+    const leyenda = porId('leyenda');
     if (leyenda) {
       leyenda.innerHTML = '';
       if (estado.criterio === 'repaso') renderizarBarraRepaso(leyenda);
@@ -8437,7 +8449,7 @@ window.BANCO_PRODUCCION.push({
       fila.querySelector('i').style.background = g.color;
       const cont = fila.querySelector('.chips');
       g.items.slice().sort((a, b) => a.pv.localeCompare(b.pv)).forEach(v => {
-        const el = porId.get(v.id) || crearNodo(v);
+        const el = nodosPorId.get(v.id) || crearNodo(v);
         el.style.setProperty('--c', g.color);
         el.dataset.grupo = String(gi);
         el.dataset.peso = String(v.peso);
@@ -8462,7 +8474,7 @@ window.BANCO_PRODUCCION.push({
       nube.appendChild(fila);
     });
 
-    porId.forEach((el, id) => {
+    nodosPorId.forEach((el, id) => {
       if (!usados.has(id)) el.remove();
     });
 
@@ -8661,7 +8673,7 @@ window.BANCO_PRODUCCION.push({
     if (estado.abierto) resaltarAristasDeNodo(estado.abierto);
 
     // leyenda de grupos (fuera del lienzo, para no tapar ningún verbo)
-    const leyenda = document.getElementById('leyenda');
+    const leyenda = porId('leyenda');
     leyenda.innerHTML = grupos.map((g, gi) => `
       <button type="button" class="leyenda-chip" data-grupo="${gi}" title="Abrir un chunk de este grupo">
         <i style="background:${g.color};color:${g.color}"></i>${g.nombre}<b>${g.items.length}</b>
@@ -8846,19 +8858,19 @@ window.BANCO_PRODUCCION.push({
     panel.style.setProperty('--c', tipo.color);
     panel.innerHTML = `
       <div class="ficha-cabecera">
-        <button class="cerrar" id="cerrar" aria-label="Cerrar ficha">×</button>
+        <button class="cerrar" id="${PFX}cerrar" aria-label="Cerrar ficha">×</button>
         <div class="ficha-meta-superior">
           <span class="badge-tipo">${tipo.nombre}</span>
           <span class="etiqueta-particula">función <b>${v.parte}</b></span>
         </div>
-        <h2 id="pv-titulo">${v.pv}</h2>
+        <h2 id="${PFX}pv-titulo">${v.pv}</h2>
         <p class="sentido">${v.es}</p>
         <div class="pastillas">
           <span class="pastilla nivel-${v.nivel}">${nivel.nombre}</span>
           <span class="pastilla">${v.registro === 'informal' ? 'Registro informal' : v.registro === 'formal' ? 'Registro formal' : 'Registro neutro'}</span>
           <span class="pastilla">${tema.nombre}</span>
         </div>
-        <p class="estado-srs" id="estado-srs" data-estado="${estadoClave}">${formatearEstadoSrs(srs[v.id])}</p>
+        <p class="estado-srs" id="${PFX}estado-srs" data-estado="${estadoClave}">${formatearEstadoSrs(srs[v.id])}</p>
       </div>
       <div class="ficha-cuerpo">
         <section class="bloque bloque-regla">
@@ -8970,7 +8982,7 @@ window.BANCO_PRODUCCION.push({
     actualizarSombraScroll();
     requestAnimationFrame(actualizarSombraScroll);
 
-    document.getElementById('cerrar').addEventListener('click', cerrar);
+    panel.querySelector('.cerrar').addEventListener('click', cerrar);
     const cerrarMovil = panel.querySelector('.cerrar-movil');
     if (cerrarMovil) cerrarMovil.addEventListener('click', cerrar);
     panel.querySelectorAll('.rel').forEach(b => b.addEventListener('click', () => abrir(b.dataset.id)));
@@ -9443,6 +9455,8 @@ window.BANCO_PRODUCCION.push({
   }
 
   document.addEventListener('keydown', e => {
+    // Con dos módulos montados, el oculto no debe robar el atajo ni el foco.
+    if (!visible()) return;
     if (e.key === 'Escape') {
       if (estado.abierto) cerrar();
       else if (vista.aristaSeleccionada) limpiarSeleccionArista();
@@ -9483,7 +9497,7 @@ window.BANCO_PRODUCCION.push({
   /* La app muestra este módulo dentro de una pestaña: al principio el contenedor
      mide 0×0 y no basta con confiar en el observer. Se expone el repintado para
      que el cromo lo pida al enseñar la sección. */
-  window.NUBE = { disponer: disponer, total: V.length };
+  window.NUBE = { disponer: disponer, cerrar: cerrar, total: V.length };
 })();
 
 </script>

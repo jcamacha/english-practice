@@ -47,6 +47,33 @@
 
   body.con-ficha { overflow: hidden; }
 
+  /* Dos módulos en la misma página: uno visible a la vez. La barra es el único
+     cromo compartido, así que va pegada arriba y por fuera de los módulos. */
+  .pestanas {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; gap: 2px;
+    padding: 8px max(16px, calc((100vw - 1360px) / 2 + 26px)) 0;
+    background: rgba(9, 9, 11, .94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--linea);
+  }
+  .pestana {
+    appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;
+    color: var(--apagado);
+    font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 10px 14px; cursor: pointer;
+  }
+  /* La primera pestaña arranca sin relleno izquierdo para que su texto caiga
+     sobre la misma vertical que el título y las píldoras de criterio. */
+  .pestana:first-child { padding-left: 0; }
+  .pestana:hover { color: var(--texto); }
+  .pestana[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--ambar); }
+  .modulo[hidden] { display: none; }
+  /* 41px de barra: sin este ajuste cada módulo pide 100dvh y la página gana
+     un scroll de dos dedos que no lleva a ninguna parte. */
+  .modulo .marco { min-height: calc(100dvh - 41px); }
+
   button { font-family: inherit; }
 
   .sr-only {
@@ -220,12 +247,12 @@
     box-shadow: inset 0 0 90px 20px rgba(9, 9, 11, .75);
   }
 
-  #nube {
+  :is(#nube, #ch-nube) {
     position: absolute;
     inset: 0;
     transform-origin: 0 0;
   }
-  #nube.animando-vista {
+  :is(#nube, #ch-nube).animando-vista {
     transition: transform .36s cubic-bezier(.22, .61, .36, 1);
   }
   .escena-grafo {
@@ -402,7 +429,7 @@
 
   /* ---------- modo lista (pantallas estrechas) ---------- */
 
-  #nube.lista {
+  :is(#nube, #ch-nube).lista {
     position: static;
     transform: none !important;
     display: flex;
@@ -415,7 +442,7 @@
     scrollbar-width: thin;
     scrollbar-color: #2e2e36 transparent;
   }
-  #nube.lista .nodo {
+  :is(#nube, #ch-nube).lista .nodo {
     position: static;
     display: inline-flex;
     flex-direction: row;
@@ -430,24 +457,24 @@
     border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
     background: color-mix(in srgb, var(--c) 10%, #0a0a0d);
   }
-  #nube.lista .nodo .soma {
+  :is(#nube, #ch-nube).lista .nodo .soma {
     width: 10px;
     height: 10px;
     box-shadow: 0 0 8px color-mix(in srgb, var(--c) 45%, transparent);
   }
-  #nube.lista .nodo .etiqueta {
+  :is(#nube, #ch-nube).lista .nodo .etiqueta {
     font-size: 13.5px !important;
     line-height: 1.2;
     color: color-mix(in srgb, var(--c) 76%, #f4f4f5);
     text-shadow: none;
   }
-  #nube.lista .nodo.apagado { opacity: .12; }
-  #nube.lista .nodo[data-peso="3"] .etiqueta { font-weight: 600; }
-  #nube.lista .nodo.activo {
+  :is(#nube, #ch-nube).lista .nodo.apagado { opacity: .12; }
+  :is(#nube, #ch-nube).lista .nodo[data-peso="3"] .etiqueta { font-weight: 600; }
+  :is(#nube, #ch-nube).lista .nodo.activo {
     border-color: #ffffff;
     background: color-mix(in srgb, var(--c) 26%, #0a0a0d);
   }
-  #nube.lista .nodo:hover .soma { transform: scale(1.1); }
+  :is(#nube, #ch-nube).lista .nodo:hover .soma { transform: scale(1.1); }
 
   .grupo-fila { border-left: 2px solid var(--c); padding-left: 12px; }
   .grupo-fila h4 {
@@ -488,7 +515,7 @@
     filter: blur(14px);
     transition: opacity .3s ease;
   }
-  #nube.apagando .nebula { opacity: .35; }
+  :is(#nube, #ch-nube).apagando .nebula { opacity: .35; }
   .nebula.apagado { opacity: .22; }
   .nebula.foco { opacity: 1; }
 
@@ -1296,7 +1323,7 @@
       min-height: 44px;
       padding-block: 10px;
     }
-    #nube.lista .nodo {
+    :is(#nube, #ch-nube).lista .nodo {
       min-height: 44px;
     }
     .panel button {
@@ -1330,7 +1357,7 @@
     }
     .controles-zoom { display: none; }
     .leyenda-aristas { display: none; }
-    #nube.lista {
+    :is(#nube, #ch-nube).lista {
       height: auto;
       overflow: visible;
       padding: 16px;
@@ -1386,6 +1413,12 @@
 </style>
 </head>
 <body>
+  <nav class="pestanas" role="tablist" aria-label="Sección de la app">
+    <button class="pestana" role="tab" data-vista="verbos" aria-controls="mod-verbos" aria-selected="true">Phrasal verbs</button>
+    <button class="pestana" role="tab" data-vista="chunks" aria-controls="mod-chunks" aria-selected="false" tabindex="-1">Chunks</button>
+  </nav>
+
+  <div class="modulo" id="mod-verbos" role="tabpanel" aria-label="Phrasal verbs">
   <div class="marco">
     <header class="cabecera">
       <div class="marca"><i></i> english · phrasal verbs</div>
@@ -1442,12 +1475,123 @@
   <div class="velo" id="velo"></div>
   <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pv-titulo"></aside>
   <div id="anunciador" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <div class="modulo" id="mod-chunks" role="tabpanel" aria-label="Chunks" data-prefijo="ch-" data-claves="ch" hidden>
+    <div class="marco">
+      <header class="cabecera">
+        <div class="marca"><i></i> english · chunks de fluidez</div>
+        <h1>La nube de los <em>chunks</em></h1>
+        <p class="sub">Sesenta bloques que hacen el speaking más fluido: aperturas, conectores, atenuadores y fórmulas fijas. Cambia el criterio para reagruparlos y haz clic en cualquiera para ver su regla, dos ejemplos explicados y dos ejercicios de escritura libre.</p>
+      </header>
+
+      <div class="controles">
+        <div class="criterios" role="group" aria-label="Criterio de clasificación de chunks">
+          <button class="criterio" data-criterio="gramatica" aria-pressed="true">Gramática</button>
+          <button class="criterio" data-criterio="funcion" aria-pressed="false">Función</button>
+          <button class="criterio" data-criterio="registro" aria-pressed="false">Registro</button>
+          <button class="criterio" data-criterio="tema" aria-pressed="false">Contexto</button>
+          <button class="criterio" data-criterio="nivel" aria-pressed="false">Nivel</button>
+          <button class="criterio" data-criterio="repaso" aria-pressed="false">Repaso</button>
+        </div>
+        <div class="derecha">
+          <input id="ch-buscar" class="buscar" type="search" placeholder="Buscar chunk…" aria-label="Buscar chunk" autocomplete="off">
+          <button id="ch-azar" class="azar" type="button">Al azar</button>
+        </div>
+      </div>
+
+      <main class="principal">
+        <div class="leyenda" id="ch-leyenda" aria-label="Grupos del criterio actual"></div>
+        <div class="leyenda-aristas" id="ch-leyenda-aristas" aria-label="Tipos de conexión entre chunks">
+          <span class="leyenda-arista-item"><svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="#8fb8ff" stroke-width="2" stroke-linecap="round"/></svg>mismo registro</span>
+          <span class="leyenda-arista-item"><svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/></svg>misma función</span>
+          <span class="leyenda-arista-item"><svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" stroke="#f2b880" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="7" x2="23" y2="7" stroke="#f2b880" stroke-width="1.5" stroke-linecap="round"/></svg>funciones opuestas</span>
+        </div>
+        <section class="escenario" id="ch-escenario" aria-label="Nube de chunks">
+          <div id="ch-nube"></div>
+          <div class="tooltip-arista" id="ch-tooltip-arista" role="tooltip" hidden></div>
+          <div class="aviso-arista" id="ch-aviso-arista" role="status" aria-live="polite" hidden></div>
+          <div class="controles-zoom" id="ch-controles-zoom" role="group" aria-label="Controles de zoom del grafo">
+            <button type="button" class="btn-zoom" id="ch-zoom-in" aria-label="Acercar grafo">+</button>
+            <button type="button" class="btn-zoom" id="ch-zoom-out" aria-label="Alejar grafo">−</button>
+            <button type="button" class="btn-zoom" id="ch-zoom-reset" aria-label="Restablecer zoom y posición">⟲</button>
+            <span class="zoom-lectura" id="ch-zoom-lectura" aria-hidden="true">100%</span>
+            <span class="sr-only" id="ch-estado-zoom" aria-live="polite" aria-atomic="true"></span>
+          </div>
+        </section>
+        <footer class="linea-ayuda">
+          <b id="ch-resumen">…</b>
+          <span class="punto">·</span>
+          <span>clic en un chunk para abrir su ficha</span>
+          <span class="punto">·</span>
+          <span>“/” busca</span>
+          <span class="crece">escritura libre, sin opción múltiple</span>
+        </footer>
+      </main>
+    </div>
+
+    <div class="velo" id="ch-velo"></div>
+    <aside class="panel" id="ch-panel" role="dialog" aria-modal="true" aria-labelledby="ch-pv-titulo"></aside>
+    <div id="ch-anunciador" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </div>
 
 <script>
 /*__DATOS__*/
 </script>
 <script>
+/*__CHUNKS__*/
+</script>
+<script>
 /*__APP__*/
+</script>
+<script>
+/*__NUBE__*/
+</script>
+<script>
+/* Pestañas. El módulo oculto al cargar mide 0×0, así que al abrirlo se le pide
+   el repintado a mano: no basta con el ResizeObserver. */
+(function () {
+  var barra = document.querySelector('.pestanas');
+  if (!barra) return;
+  var botones = Array.prototype.slice.call(barra.querySelectorAll('.pestana'));
+  var modulos = {};
+  botones.forEach(function (b) {
+    modulos[b.dataset.vista] = document.getElementById(b.getAttribute('aria-controls'));
+  });
+  /* Cada motor puede tener su ficha abierta. Al cambiar de módulo hay que
+     cerrarla: el body queda con overflow:hidden y el otro módulo no scrollea. */
+  var cerradores = { verbos: window.NUBE_VERBOS, chunks: window.NUBE };
+
+  function abrir(vista) {
+    Object.keys(modulos).forEach(function (k) {
+      if (k !== vista && cerradores[k] && cerradores[k].cerrar) cerradores[k].cerrar();
+      modulos[k].hidden = k !== vista;
+    });
+    botones.forEach(function (b) {
+      var activa = b.dataset.vista === vista;
+      b.setAttribute('aria-selected', String(activa));
+      b.tabIndex = activa ? 0 : -1;
+    });
+    document.title = vista === 'chunks' ? 'Chunks — la nube' : 'Phrasal verbs — la nube';
+    if (vista === 'chunks' && window.NUBE) {
+      window.NUBE.disponer();
+      setTimeout(function () { window.NUBE.disponer(); }, 80);
+    }
+  }
+
+  botones.forEach(function (b) {
+    b.addEventListener('click', function () { abrir(b.dataset.vista); });
+  });
+
+  barra.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var i = botones.findIndex(function (b) { return b.getAttribute('aria-selected') === 'true'; });
+    var j = (i + (e.key === 'ArrowRight' ? 1 : -1) + botones.length) % botones.length;
+    e.preventDefault();
+    botones[j].focus();
+    abrir(botones[j].dataset.vista);
+  });
+})();
 </script>
 </body>
 </html>

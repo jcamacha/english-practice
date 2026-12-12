@@ -1,24 +1,49 @@
-# Une datos.js, app.js y shell.html en un solo archivo abrible con doble clic.
-# Uso: python build.py
-import json
-import re
+# Une los dos modulos de la nube (phrasal verbs y chunks) en un solo archivo
+# abrible con doble clic.
+#
+#   shell.html        cromo, pestanas y el HTML de los dos modulos
+#   datos.js          los 72 phrasal verbs (window.PVERBS)
+#   app.js            motor de la nube de verbos
+#   ../fuentes/chunks-*.js   los 60 chunks (window.CHUNKS)
+#   ../fuentes/nube.js       motor de la nube de chunks
+#
+# Los chunks y su motor no se copian aqui: se leen de ../fuentes, que es donde
+# viven desde que la app de ejercicios los usa. Una sola copia de cada dato.
+import subprocess
 import sys
 from pathlib import Path
 
 raiz = Path(__file__).resolve().parent
+hermanas = raiz.parent / "fuentes"
+
 shell = (raiz / "shell.html").read_text(encoding="utf-8")
 datos = (raiz / "datos.js").read_text(encoding="utf-8")
 app = (raiz / "app.js").read_text(encoding="utf-8")
+chunks = "\n".join(f.read_text(encoding="utf-8") for f in sorted(hermanas.glob("chunks-*.js")))
+nube = (hermanas / "nube.js").read_text(encoding="utf-8")
 
-salida = shell.replace("/*__DATOS__*/", datos).replace("/*__APP__*/", app)
+# ------------------------------------------------------------------ sintaxis
+# El codigo de salida de otras herramientas miente; el de node --check no.
+temporal = raiz.parent / ".agy" / "_check-phrasal.js"
+temporal.parent.mkdir(exist_ok=True)
+for nombre, texto in [("datos", datos), ("chunks", chunks), ("app", app), ("nube", nube)]:
+    temporal.write_text(texto, encoding="utf-8")
+    r = subprocess.run(["node", "--check", str(temporal)], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"build: error de sintaxis en {nombre}\n{r.stderr}")
+
+# -------------------------------------------------------------------- salida
+salida = (shell
+          .replace("/*__DATOS__*/", datos)
+          .replace("/*__CHUNKS__*/", chunks)
+          .replace("/*__APP__*/", app)
+          .replace("/*__NUBE__*/", nube))
 destino = raiz.parent / "phrasal-cloud.html"
-destino.write_text(salida, encoding="utf-8")
+destino.write_text(salida, encoding="utf-8", newline="\n")
 
-# --- validaciones de contenido ---
-js = datos
-cuerpo = js.split("window.PVERBS =", 1)[1].rsplit("];", 1)[0] + "]"
-cuerpo = cuerpo.replace("window.PVERBS =", "")
-# convertir a JSON aproximado: quitar comentarios y comas finales no hace falta aquí,
-# así que validamos con node en lugar de parsear a mano.
+for marcador in ["__DATOS__", "__CHUNKS__", "__APP__", "__NUBE__", "__MODULO_CHUNKS__"]:
+    if marcador in salida:
+        sys.exit(f"build: quedo sin sustituir {marcador}")
+
 print(f"ok: {destino} ({destino.stat().st_size / 1024:.1f} KB)")
-print(f"datos: {datos.count('id: `')} entradas")
+print(f"verbos: {datos.count('id: `')} - chunks: {chunks.count('id: `')}")
