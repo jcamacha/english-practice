@@ -349,3 +349,14 @@
     .lim-mapa li { grid-template-columns: 7.5rem 1fr 2rem; }
     .lim-estado { margin-left: 0; width: 100%; }
   }
+
+/* Objetivos táctiles: la banda de partículas del índice se toca con el pulgar y
+   medía 18x34 px, así que se abría el verbo de al lado. En teléfono, mínimo 44. */
+@media (max-width: 620px) {
+  .pv-banda { min-height: 44px; min-width: 44px; }
+  .pv-banda span { font-size: .72rem; }
+  /* Chips de filtro y conmutadores de orden: 32-36 px se fallan con el pulgar. */
+  .pv-chip, .pv-modo button, .pv-filtros button { min-height: 44px; }
+  /* El resto de controles del índice (orden, azar) también. */
+  #vista-phrasal button { min-height: 44px; }
+}

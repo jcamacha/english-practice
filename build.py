@@ -95,7 +95,11 @@ motor_chino = (fuentes / "chino.js").read_text(encoding="utf-8")
 motor_limite = (fuentes / "limite.js").read_text(encoding="utf-8")
 motor_phrasal = (fuentes / "phrasal.js").read_text(encoding="utf-8")
 motor_constelacion = (fuentes / "constelacion.js").read_text(encoding="utf-8")
-datos_phrasal = (raiz / "phrasal" / "datos.js").read_text(encoding="utf-8")
+# datos.js reasigna window.PVERBS y los bloques extra hacen concat, asi que
+# datos.js tiene que ir primero o los verbos anadidos desaparecen.
+archivos_phrasal = sorted((raiz / "phrasal").glob("datos*.js"), key=lambda f: (f.name != "datos.js", f.name))
+datos_phrasal = "\n".join(f.read_text(encoding="utf-8") for f in archivos_phrasal)
+
 css_modulos = (fuentes / "modulos.css").read_text(encoding="utf-8")
 shell = (fuentes / "shell.html").read_text(encoding="utf-8")
 
